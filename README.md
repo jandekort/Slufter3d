@@ -12,6 +12,14 @@ The project runs directly in the browser using WebAssembly and is served as a co
 **Explore the project:**  
 https://jandekort.github.io/Slufter3d/
 
+## Project structure
+
+The guiding principle of this project is:
+
+> Raw data stays raw. Every interpretation of it lives in a separate, regenerable file.
+
+This keeps source data untouched, and allows derived data to be rebuilt independently as the project evolves.
+
 ## Layout
 
 ```
