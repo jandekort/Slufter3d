@@ -1,11 +1,16 @@
+
 # Slufter3D
 
-A walkable first-person 3D model of Landal Sluftervallei, the holiday park in the dunes of Texel. Built from 
-height data (AHN) and the national topographic map (BGT). Runs in a browser as
-WebAssembly, served as static files from `docs/`.
+Slufter3D is a walkable, first-person 3D reconstruction of **Landal Sluftervallei**, a holiday park located in the dunes of Texel, the Netherlands.
 
-This is a rebuild of an earlier C++/WebAssembly version. The guiding rule of the rebuild: raw data stays raw,
-every interpretation of it is a separate, regenerable file.
+The landscape is built from publicly available Dutch geospatial data, primarily:
+- **AHN** – the Dutch national elevation model (height data).
+- **BGT** – the Dutch large-scale topographic base map.
+
+The project runs directly in the browser using WebAssembly and is served as a collection of static files from `docs/`.
+
+**Explore the project:**  
+https://jandekort.github.io/Slufter3d/
 
 ## Layout
 
