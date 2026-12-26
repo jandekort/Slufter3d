@@ -17,8 +17,21 @@ import { Sky } from "three/addons/objects/Sky.js";
     // The light. The world holds colours and normals; the page lights them. A light of 1 shows a surface that
     // faces it in its own colour; the picture is taken at EXPOSURE, which the sky of three.js is made for.
     const EXPOSURE = 0.5;
-    // The clear day: a summer afternoon, the sun in the south-west. Azimuth from north over east [deg]
-    const SUN = { azimuth: 240.0, elevation: 38.0, color: [1.0, 0.96, 0.88], light: 1.15 };
+    // The clear day: the sun stands in the south-south-west, 27 degrees high, as it did when the aerial
+    // photograph was taken, an afternoon early in spring. The shadows in the photograph and the shadows drawn
+    // here then fall the same way. Found by casting shadows from the AHN and comparing them with the
+    // photograph of 2026. Azimuth from north over east [deg]
+    const SUN = { azimuth: 213.0, elevation: 27.0, color: [1.0, 0.96, 0.88], light: 1.15 };
+    const TODAY = 3;            // the era of the aerial photograph
+    // The photograph has the light of its own day in it: its sunlit ground and its shadows. So under it the
+    // ground takes no drawn shadows, and its colours are divided by the light that falls on level ground, which
+    // then shows as in the photograph, times PHOTO_GAIN. The roads of the mesh are left out: the photograph
+    // shows them, with their shadows.
+    const PHOTO_GAIN = 1.0;
+    // Grain on the ground close by: the pixels of the photograph are 25 cm. sizes: the grain repeats every so
+    // many metres, twice, which makes its specks 1 to 5 cm and 4 to 30 cm wide; strength: how much lighter
+    // and darker it makes the ground at most; fade: it fades out between these distances [m]
+    const DETAIL = { sizes: [3.0, 17.0], strength: 0.5, fade: [12.0, 80.0] };
     // The shadows of the sun lie in a square around the visitor, drawn on a map of mapSize pixels a side. reach:
     // half the side of the square on the ground [m]; it doubles as often as needed to hold perAltitude metres
     // for every metre the visitor flies up. The square moves on in steps of an eighth of its reach, and the
@@ -193,7 +206,7 @@ import { Sky } from "three/addons/objects/Sky.js";
         treesButton.setAttribute("aria-pressed", String(showTrees));
     }
     const tilesButton = document.getElementById("tiles");
-    let showTiles = true;    // true->the tiles of the park's grid are drawn on the land
+    let showTiles = false;   // true->the tiles of the park's grid are drawn on the land
     function toggleTiles() {
         showTiles = !showTiles;
         tilesButton.classList.toggle("on", showTiles);
@@ -380,6 +393,18 @@ import { Sky } from "three/addons/objects/Sky.js";
     // made light here; a face seen from behind is lit from behind; the weather takes colour away and tints
     // what is left; and the land fades into the haze evenly with distance. The land gets its tiles as well.
     const grade = { uGrey: { value: 0.0 }, uTint: { value: new THREE.Color(1.0, 1.0, 1.0) } };
+    // The pictures over the ground, see tools/pack_ground.py: the aerial photograph over each of the three
+    // grids, finest first, and the fine relief of the park. Each is 0 until its picture has come in
+    const COVERS = 3;
+    const cover = { uCoverArea: { value: [new THREE.Vector4(0.0, 0.0, 1.0, 1.0), new THREE.Vector4(0.0, 0.0, 1.0, 1.0),
+            new THREE.Vector4(0.0, 0.0, 1.0, 1.0)] },             // west, south, east and north of each [m]
+        uRelief: { value: null }, uReliefOn: { value: 0.0 },
+        uPhoto0: { value: null }, uPhoto1: { value: null }, uPhoto2: { value: null },
+        uPhotoOn: { value: new THREE.Vector3(0.0, 0.0, 0.0) },   // of each photograph: 1->shown
+        uPhotoGain: { value: new THREE.Vector3(PHOTO_GAIN, PHOTO_GAIN, PHOTO_GAIN) },
+        uDetail: { value: null }, uDetailOn: { value: 0.0 },
+        uDetailSizes: { value: new THREE.Vector2(DETAIL.sizes[0], DETAIL.sizes[1]) },
+        uDetailFade: { value: new THREE.Vector2(DETAIL.fade[0], DETAIL.fade[1]) } };
     const tile = { uTileOrigin: { value: new THREE.Vector2() },   // corner of a tile near the eye, east and north [m]
         uTileArea: { value: new THREE.Vector4() },                // west, south, east and north of the grid with the tiles [m]
         uTileSize: { value: 1.0 },                                // [m]
@@ -387,11 +412,12 @@ import { Sky } from "three/addons/objects/Sky.js";
         uTileFade: { value: new THREE.Vector2(TILES_FADE[0], TILES_FADE[1]) } };
     function finish(material, tiles) {
         material.onBeforeCompile = function (shader) {
-            Object.assign(shader.uniforms, grade, tiles ? tile : {});
+            Object.assign(shader.uniforms, grade, tiles ? tile : {}, tiles ? cover : {});
             shader.vertexShader = shader.vertexShader
                 .replace("#include <common>", "#include <common>\n" + (tiles ?
                     "uniform vec2 uTileOrigin; uniform vec4 uTileArea; uniform float uTileSize; uniform float uTileContrast;" +
-                    "uniform vec2 uTileFade; varying vec2 vTile; varying float vTileContrast;" : ""))
+                    "uniform vec2 uTileFade; varying vec2 vTile; varying float vTileContrast;" +
+                    "varying vec2 vPlace; varying float vAway;" : ""))
                 .replace("#include <color_vertex>", "#include <color_vertex>\n" +
                     "vColor.rgb = mix(vColor.rgb / 12.92, pow((vColor.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, vColor.rgb));")
                 .replace("#include <project_vertex>", "#include <project_vertex>\n" + (tiles ?
@@ -399,10 +425,23 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "float inside = step(uTileArea.x, place.x) * step(place.x, uTileArea.z)" +
                     "    * step(uTileArea.y, place.y) * step(place.y, uTileArea.w);" +
                     "vTile = (place - uTileOrigin) / uTileSize;" +
+                    "vPlace = place;" +
+                    "vAway = length(mvPosition.xyz);" +
                     "vTileContrast = uTileContrast * inside * (1.0 - smoothstep(uTileFade.x, uTileFade.y, length(mvPosition.xyz)));" : ""));
             shader.fragmentShader = shader.fragmentShader
                 .replace("#include <common>", "#include <common>\nuniform float uGrey; uniform vec3 uTint;" + (tiles ?
                     "varying vec2 vTile; varying float vTileContrast;" +
+                    "varying vec2 vPlace; uniform vec4 uCoverArea[3]; uniform sampler2D uRelief; uniform float uReliefOn;" +
+                    "uniform sampler2D uPhoto0; uniform sampler2D uPhoto1; uniform sampler2D uPhoto2;" +
+                    "uniform vec3 uPhotoOn; uniform vec3 uPhotoGain; varying float vAway;" +
+                    "uniform sampler2D uDetail; uniform float uDetailOn; uniform vec2 uDetailSizes; uniform vec2 uDetailFade;" +
+                    // Where a spot lies in a picture over the ground: 0 to 1 from west to east and south to north
+                    "vec2 coverAt(vec4 area) { return (vPlace - area.xy) / (area.zw - area.xy); }" +
+                    // 1 within a picture, easing to 0 over the last hundredth at its edges
+                    "float covered(vec2 at) {" +
+                    "    vec2 e = smoothstep(vec2(0.0), vec2(0.01), at) * (1.0 - smoothstep(vec2(0.99), vec2(1.0), at));" +
+                    "    return e.x * e.y;" +
+                    "}" +
                     // The share of odd tile within the pixel, so that far away the tiles blend into their mean
                     "float oddTile(vec2 p) {" +
                     "    vec2 w = fwidth(p) + 0.001;" +
@@ -410,7 +449,27 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "    return 0.5 - 0.5 * i.x * i.y;" +
                     "}" : ""))
                 .replace("#include <color_fragment>", "#include <color_fragment>\n" + (tiles ?
+                    // The photographs, the coarsest first, so that the finest lies on top
+                    "if (uPhotoOn.z > 0.0) { vec2 at = coverAt(uCoverArea[2]);" +
+                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto2, at).rgb, uPhotoOn.z * covered(at)); }" +
+                    "if (uPhotoOn.y > 0.0) { vec2 at = coverAt(uCoverArea[1]);" +
+                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto1, at).rgb, uPhotoOn.y * covered(at)); }" +
+                    "if (uPhotoOn.x > 0.0) { vec2 at = coverAt(uCoverArea[0]);" +
+                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto0, at).rgb, uPhotoOn.x * covered(at)); }" +
+                    // Grain close by, at two sizes, the second turned so that the two never line up
+                    "if (uDetailOn > 0.0) {" +
+                    "    vec2 turned = vec2(0.80 * vPlace.x - 0.60 * vPlace.y, 0.60 * vPlace.x + 0.80 * vPlace.y);" +
+                    "    float grain = 0.6 * texture2D(uDetail, vPlace / uDetailSizes.x).r + 0.4 * texture2D(uDetail, turned / uDetailSizes.y).r - 0.5;" +
+                    "    diffuseColor.rgb *= 1.0 + 2.0 * uDetailOn * grain * (1.0 - smoothstep(uDetailFade.x, uDetailFade.y, vAway));" +
+                    "}" +
                     "if (vTileContrast > 0.0) { diffuseColor.rgb *= pow(1.0 - vTileContrast * (2.0 * oddTile(vTile) - 1.0), 2.2); }" : ""))
+                // The way the ground faces comes from the relief, where there is one: finer than the grid
+                .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + (tiles ?
+                    "if (uReliefOn > 0.0) {" +
+                    "    vec2 at = coverAt(uCoverArea[0]);" +
+                    "    vec3 facing = texture2D(uRelief, at).xyz * 2.0 - 1.0;" +
+                    "    normal = normalize(mix(normal, normalize((viewMatrix * vec4(facing, 0.0)).xyz), uReliefOn * covered(at)));" +
+                    "}" : ""))
                 .replace("#include <fog_fragment>",
                     "gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114))), uGrey) * uTint;\n" +
                     "#ifdef USE_FOG\n" +
@@ -535,7 +594,56 @@ import { Sky } from "three/addons/objects/Sky.js";
 
     const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
-    function start(world, file) {
+    // The pictures over the ground come in after the first picture of the world; without them the ground is
+    // lit by the normals of its grid and keeps its drawn colours. The photograph is of today, so the park of
+    // other years is drawn without it.
+    const photos = { arrived: [false, false, false], today: true, year: null };
+    function showPhotos() {
+        cover.uPhotoOn.value.set(photos.today && photos.arrived[0] ? 1.0 : 0.0, photos.today && photos.arrived[1] ? 1.0 : 0.0,
+            photos.today && photos.arrived[2] ? 1.0 : 0.0);
+    }
+    function coverGround(ground) {
+        const picture = function (file, isColour, arrived) {
+            new THREE.TextureLoader().load("data/" + file, function (texture) {
+                texture.colorSpace = isColour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+                texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+                arrived(texture);
+            });
+        };
+        ground.covers.slice(0, COVERS).forEach(function (entry, index) {
+            cover.uCoverArea.value[index].set(entry.area[0], entry.area[1], entry.area[2], entry.area[3]);
+            if (ground.detail && index === 0) {
+                picture(ground.detail.file, false, function (texture) {
+                    texture.wrapS = THREE.RepeatWrapping;
+                    texture.wrapT = THREE.RepeatWrapping;
+                    cover.uDetail.value = texture;
+                    cover.uDetailOn.value = DETAIL.strength;
+                });
+            }
+            if (entry.relief && index === 0) {
+                picture(entry.relief.file, false, function (texture) {
+                    cover.uRelief.value = texture;
+                    cover.uReliefOn.value = 1.0;
+                });
+            }
+            const photo = PHONE && entry.photo_small ? entry.photo_small : entry.photo;
+            if (photo) {
+                picture(photo.file, true, function (texture) {
+                    cover["uPhoto" + index].value = texture;
+                    photos.arrived[index] = true;
+                    showPhotos();
+                });
+                // Its licence asks for its maker to be named
+                if (photos.year === null) {
+                    photos.year = entry.photo_year || "";
+                    document.getElementById("credit").insertAdjacentHTML("beforeend", " &middot; Aerial photograph " +
+                        photos.year + ": Beeldmateriaal.nl (CC BY 4.0)");
+                }
+            }
+        });
+    }
+
+    function start(world, file, ground) {
         if (world._initialize) {
             world._initialize();
         }
@@ -584,8 +692,11 @@ import { Sky } from "three/addons/objects/Sky.js";
         const eraChoice = choice("era", function (value) {
             world.slufter_set_era(Number(value));
             upload();
+            photos.today = world.slufter_era() === TODAY;
+            showPhotos();
         });
         eraChoice.set(world.slufter_era(), true);
+        photos.today = world.slufter_era() === TODAY;
         // The tiles of the finest grid; a centimetre more all round, so that its edge counts as inside
         const tiles = Array.from(new Float32Array(world.memory.buffer, world.slufter_tiles(), 6));
         const tilePair = 2.0 * tiles[4];   // origins a pair of tiles apart keep odd tiles odd
@@ -608,6 +719,10 @@ import { Sky } from "three/addons/objects/Sky.js";
             skyLight.color.setRGB(w.sky[0], w.sky[1], w.sky[2]);
             skyLight.groundColor.setRGB(w.ground[0], w.ground[1], w.ground[2]);
             skyLight.intensity = w.skyLight * Math.PI / EXPOSURE;
+            // What level ground gets from the sun and the sky; the photograph is divided by it
+            const high = w.sun ? SUN.light * Math.sin(SUN.elevation * Math.PI / 180.0) : 0.0;
+            cover.uPhotoGain.value.set(PHOTO_GAIN / (high * SUN.color[0] + w.skyLight * w.sky[0]),
+                PHOTO_GAIN / (high * SUN.color[1] + w.skyLight * w.sky[1]), PHOTO_GAIN / (high * SUN.color[2] + w.skyLight * w.sky[2]));
             scene.fog.color.setRGB(w.haze[0], w.haze[1], w.haze[2], THREE.SRGBColorSpace);
             scene.fog.density = 1.0 / (w.fog !== null ? w.fog : clearRange);
             renderer.setClearColor(scene.fog.color);
@@ -729,6 +844,12 @@ import { Sky } from "three/addons/objects/Sky.js";
             sky.material.uniforms.time.value = now / 1000.0;
             dome.position.copy(camera.position);
             dome.updateMatrixWorld();
+            // Under the photograph: no roads of the mesh and no drawn shadows on the ground
+            const photographed = cover.uPhotoOn.value.x > 0.0;
+            if (parts.roads.visible === photographed) {
+                parts.roads.visible = !photographed;
+                parts.ground.children.forEach(function (mesh) { mesh.receiveShadow = !photographed; });
+            }
             if (parts.trees.visible !== showTrees) {
                 parts.trees.visible = showTrees;
                 shadowsStale = true;
@@ -756,6 +877,9 @@ import { Sky } from "three/addons/objects/Sky.js";
             requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
+        if (ground !== null) {
+            coverGround(ground);
+        }
     }
 
     // Emscripten's standalone build asks for a few WASI calls for stdio, which the
@@ -780,12 +904,18 @@ import { Sky } from "three/addons/objects/Sky.js";
         });
     }
 
-    Promise.all([load("slufter.wasm"), load("data/world.bin")])
+    // What lies over the ground is extra: without data/ground.json the world is drawn as its mesh says
+    const ground = load("data/ground.json").then(function (body) {
+        return JSON.parse(new TextDecoder().decode(body));
+    }).catch(function () {
+        return null;
+    });
+    Promise.all([load("slufter.wasm"), load("data/world.bin"), ground])
         .then(function (loaded) {
             return WebAssembly.compile(loaded[0]).then(function (module) {
                 return WebAssembly.instantiate(module, stubs(module));
             }).then(function (instance) {
-                start(instance.exports, loaded[1]);
+                start(instance.exports, loaded[1], loaded[2]);
             });
         })
         .catch(function (error) {

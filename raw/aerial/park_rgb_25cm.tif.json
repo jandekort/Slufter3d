@@ -1,0 +1,93 @@
+{
+  "file": "park_rgb_25cm.tif",
+  "source": {
+    "dataset": "Luchtfoto Beeldmateriaal, RGB orthophoto mosaic, as served by the PDOK WMS",
+    "owner": "Beeldmateriaal Nederland; served by Kadaster (PDOK)",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Beeldmateriaal.nl",
+    "landing_page": "https://www.beeldmateriaal.nl"
+  },
+  "service": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0",
+  "layer": "2026_orthoHR",
+  "year": 2026,
+  "fetched": "2026-12-26T22:02:59Z",
+  "area": "park",
+  "why": "Landal Sluftervallei with a margin: the ground that is walked on.",
+  "crs": "EPSG:28992",
+  "bounds_west_south_east_north": [
+    118200,
+    574500,
+    119600,
+    575500
+  ],
+  "cell_m": 0.25,
+  "width": 5600,
+  "height": 4000,
+  "made": "tiles laid side by side, not resampled; JPEG quality 95 inside the GeoTIFF",
+  "tiles": [
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=118200.00%2C575000.00%2C118700.00%2C575500.00&WIDTH=2000&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 0,
+      "row": 0,
+      "width": 2000,
+      "height": 2000,
+      "bytes": 816121,
+      "sha256": "20bbf315dad5e420d6dd723587fab3f5329a06b268df2e7c53beda3db5de7080",
+      "blank_share": 0.0011
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=118700.00%2C575000.00%2C119200.00%2C575500.00&WIDTH=2000&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 2000,
+      "row": 0,
+      "width": 2000,
+      "height": 2000,
+      "bytes": 869597,
+      "sha256": "5c75af05aea8c632dd41b33b31baf6c376d95ff1e69fdb2a107e1a0a24f5b46b",
+      "blank_share": 0.0001
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=119200.00%2C575000.00%2C119600.00%2C575500.00&WIDTH=1600&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 4000,
+      "row": 0,
+      "width": 1600,
+      "height": 2000,
+      "bytes": 518224,
+      "sha256": "e1aa565e3af9e5fb0e93c90d99d3debcb6000463e5fe564100bbb70fb553234f",
+      "blank_share": 0.0011
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=118200.00%2C574500.00%2C118700.00%2C575000.00&WIDTH=2000&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 0,
+      "row": 2000,
+      "width": 2000,
+      "height": 2000,
+      "bytes": 820000,
+      "sha256": "cad999e796e09cd4912d1c2d5d18c08aa13485195028dba9fa426d393e842afc",
+      "blank_share": 0.0001
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=118700.00%2C574500.00%2C119200.00%2C575000.00&WIDTH=2000&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 2000,
+      "row": 2000,
+      "width": 2000,
+      "height": 2000,
+      "bytes": 804798,
+      "sha256": "d30b47f05c8e514958b083928f40b7842db73d6d2595025463c678aebd297a62",
+      "blank_share": 0.0
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=119200.00%2C574500.00%2C119600.00%2C575000.00&WIDTH=1600&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 4000,
+      "row": 2000,
+      "width": 1600,
+      "height": 2000,
+      "bytes": 685977,
+      "sha256": "21ec50f1a1f892161001c73766d02bfdc6f0ce7485355e656a812f544b805161",
+      "blank_share": 0.0
+    }
+  ],
+  "blank_tiles": 0,
+  "bytes": 6584835,
+  "sha256": "718ac786a93c3d6d123085e776adcff66f1fcdbb7be7ac566f353a210815a952"
+}

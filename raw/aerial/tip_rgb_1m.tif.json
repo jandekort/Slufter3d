@@ -1,0 +1,93 @@
+{
+  "file": "tip_rgb_1m.tif",
+  "source": {
+    "dataset": "Luchtfoto Beeldmateriaal, RGB orthophoto mosaic, as served by the PDOK WMS",
+    "owner": "Beeldmateriaal Nederland; served by Kadaster (PDOK)",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Beeldmateriaal.nl",
+    "landing_page": "https://www.beeldmateriaal.nl"
+  },
+  "service": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0",
+  "layer": "2026_orthoHR",
+  "year": 2026,
+  "fetched": "2026-12-26T22:03:28Z",
+  "area": "tip",
+  "why": "From the park west to the North Sea and north past the lighthouse: what is seen close by and flown over.",
+  "crs": "EPSG:28992",
+  "bounds_west_south_east_north": [
+    114500,
+    574400,
+    119900,
+    578000
+  ],
+  "cell_m": 1.0,
+  "width": 5400,
+  "height": 3600,
+  "made": "tiles laid side by side, not resampled; JPEG quality 95 inside the GeoTIFF",
+  "tiles": [
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=114500.00%2C576000.00%2C116500.00%2C578000.00&WIDTH=2000&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 0,
+      "row": 0,
+      "width": 2000,
+      "height": 2000,
+      "bytes": 73024,
+      "sha256": "3b794cea6b8fa917363020152f506f35871455b6d963be30f6b0b97211734d26",
+      "blank_share": 0.9936
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=116500.00%2C576000.00%2C118500.00%2C578000.00&WIDTH=2000&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 2000,
+      "row": 0,
+      "width": 2000,
+      "height": 2000,
+      "bytes": 871981,
+      "sha256": "8b972a4ad5e9e252f0a559f744c435ae82fdda7014430a57499a72c53789f5c6",
+      "blank_share": 0.2622
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=118500.00%2C576000.00%2C119900.00%2C578000.00&WIDTH=1400&HEIGHT=2000&FORMAT=image%2Fjpeg",
+      "column": 4000,
+      "row": 0,
+      "width": 1400,
+      "height": 2000,
+      "bytes": 775413,
+      "sha256": "805063198a90acb87b41cbd5657039d64d9190e61cca6ef0205dc55e46d96f60",
+      "blank_share": 0.0001
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=114500.00%2C574400.00%2C116500.00%2C576000.00&WIDTH=2000&HEIGHT=1600&FORMAT=image%2Fjpeg",
+      "column": 0,
+      "row": 2000,
+      "width": 2000,
+      "height": 1600,
+      "bytes": 394217,
+      "sha256": "3d64fd28b34761eb4926ab3ac291d0434b436edb659d46efddb74e82ebe48b66",
+      "blank_share": 0.6488
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=116500.00%2C574400.00%2C118500.00%2C576000.00&WIDTH=2000&HEIGHT=1600&FORMAT=image%2Fjpeg",
+      "column": 2000,
+      "row": 2000,
+      "width": 2000,
+      "height": 1600,
+      "bytes": 1055643,
+      "sha256": "de038b0ea944f9313d3b0742e0df610e8844e3ae7b7a8b0a4d45adc917a2570b",
+      "blank_share": 0.0
+    },
+    {
+      "url": "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG%3A28992&BBOX=118500.00%2C574400.00%2C119900.00%2C576000.00&WIDTH=1400&HEIGHT=1600&FORMAT=image%2Fjpeg",
+      "column": 4000,
+      "row": 2000,
+      "width": 1400,
+      "height": 1600,
+      "bytes": 730502,
+      "sha256": "641cbe2f384db0768768ec72a3aa416afcf5dd229ad2884c504c322501ae4c06",
+      "blank_share": 0.0
+    }
+  ],
+  "blank_tiles": 1,
+  "bytes": 4958833,
+  "sha256": "f94c74381be3266ef6a60eb66494b82c0938592f7345166771764fd870c3300b"
+}

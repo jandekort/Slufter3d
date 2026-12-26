@@ -6,7 +6,8 @@
 #   make houses   regenerate data/houses.json from raw/ (needs Python, see tools/make_houses.py)
 #   make trees    regenerate data/trees.json from raw/ (needs Python, see tools/make_trees.py)
 #   make oldpark  regenerate data/old_park.json from raw/topotijdreis and raw/park_brochures (needs Python, see tools/make_old_park.py)
-#   make world    regenerate the ground and docs/data/world.bin from raw/ and data/ (needs Python)
+#   make world    regenerate the ground, docs/data/world.bin and the pictures over the ground from raw/ and data/ (needs Python)
+#   make aerial   fetch the aerial photograph into raw/aerial/, once (needs Python and the network, see tools/fetch_aerial.py)
 
 EMXX ?= em++
 CXX  ?= c++
@@ -19,7 +20,7 @@ INCLUDES := -Icore -Imodels -Isrc
 WASM_FLAGS := -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
 	-sSTANDALONE_WASM --no-entry -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728
 
-.PHONY: all test wasm smoke serve houses trees oldpark world clean
+.PHONY: all test wasm smoke serve houses trees oldpark world aerial clean
 
 all: test wasm
 
@@ -59,9 +60,13 @@ oldpark:
 	python3 tools/make_old_park.py
 	python3 tools/check_old_park_photos.py
 
+aerial:
+	python3 tools/fetch_aerial.py
+
 world:
 	python3 tools/make_terrain.py
 	python3 tools/pack_world.py
+	python3 tools/pack_ground.py
 
 clean:
 	rm -rf build

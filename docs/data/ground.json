@@ -1,0 +1,66 @@
+{
+  "note": "Made by tools/pack_ground.py; do not edit by hand. The pictures that lie over the grids of the ground, finest first. area: west, south, east and north in metres east and north of the origin of the world.",
+  "covers": [
+    {
+      "name": "park",
+      "area": [
+        -288.0,
+        -60.0,
+        552.0,
+        792.0
+      ],
+      "relief": {
+        "file": "ground_relief.jpg",
+        "cell_m": 0.5
+      },
+      "photo_year": 2026,
+      "photo": {
+        "file": "ground_park_photo.jpg",
+        "cell_m": 0.25
+      },
+      "photo_small": {
+        "file": "ground_park_photo_small.jpg",
+        "cell_m": 0.416
+      }
+    },
+    {
+      "name": "tip",
+      "area": [
+        -4200.0,
+        -300.0,
+        1200.0,
+        3300.0
+      ],
+      "photo_year": 2026,
+      "photo": {
+        "file": "ground_tip_photo.jpg",
+        "cell_m": 1.318
+      },
+      "photo_small": {
+        "file": "ground_tip_photo_small.jpg",
+        "cell_m": 2.637
+      }
+    },
+    {
+      "name": "horizon",
+      "area": [
+        -5700.0,
+        -4200.0,
+        4260.0,
+        5280.0
+      ],
+      "photo_year": 2026,
+      "photo": {
+        "file": "ground_horizon_photo.jpg",
+        "cell_m": 4.0
+      },
+      "photo_small": {
+        "file": "ground_horizon_photo_small.jpg",
+        "cell_m": 4.863
+      }
+    }
+  ],
+  "detail": {
+    "file": "ground_detail.png"
+  }
+}
