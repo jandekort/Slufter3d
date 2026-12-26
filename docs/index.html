@@ -18,6 +18,12 @@
     #house { right: 16px; top: 14px; text-align: right; }
     #house b { font-size: 24px; }
     #error { left: 0; right: 0; top: 45%; text-align: center; font-size: 18px; color: #7a1010; text-shadow: none; }
+    /* Shown until the first picture is drawn */
+    #loading { left: 0; right: 0; top: 45%; text-align: center; font-size: 18px; }
+    #loading::before { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.5em;
+                       vertical-align: -0.12em; border: 0.16em solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff;
+                       border-radius: 50%; animation: turn 0.9s linear infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
     #help { left: 0; right: 0; bottom: 26px; text-align: center; font-size: 13px; opacity: 0.9; }
     #credit { left: 0; right: 0; bottom: 6px; font-size: 11px; opacity: 0.8; text-align: center; }
     #credit a { color: inherit; pointer-events: auto; }
@@ -41,7 +47,7 @@
     #panel .choice button { padding: 6px 8px; }
     #settings { display: flex; flex-direction: column; gap: 8px; }
     #settings[hidden] { display: none; }
-    #panel input { width: 92px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+    #panel input { width: 3.4em; text-align: center; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
     #panel input::placeholder { color: rgba(255, 255, 255, 0.8); }
     .pad { position: absolute; bottom: 5%; display: none; gap: 2vmin; }
     .pad button { width: 15vmin; height: 15vmin; border-radius: 50%; border: 0.5vmin solid #ffffff;
@@ -61,6 +67,7 @@
 <canvas id="canvas"></canvas>
 <div id="where" class="hud"></div>
 <div id="house" class="hud"></div>
+<div id="loading" class="hud" role="status">Loading</div>
 <div id="error" class="hud"></div>
 <div id="panel">
     <div class="row">
@@ -71,12 +78,11 @@
     </div>
     <div class="row">
         <span class="group choice" data-choice="era"><button data-value="1"
-            title="the park as it was from 1971 to 1993">Before 1993</button><button data-value="3"
+            title="the park as it was from 1971 to 1993">Pre-1993</button><button data-value="3"
             title="the park as it is today">Today</button></span>
-        <span class="group"><input id="number" type="text" inputmode="numeric" placeholder="house no."
-            title="a house number of the years shown"><button id="go">Go</button></span>
-        <span class="group"><button id="settingsButton" title="Settings" aria-label="Settings" aria-expanded="false"
-            aria-controls="settings">&#9881;</button></span>
+        <span class="group"><input id="number" type="text" inputmode="numeric" maxlength="3" placeholder="No."
+            title="a house number of the years shown" aria-label="house number"><button id="go">Go</button></span>
+        <span class="group"><button id="settingsButton" aria-expanded="false" aria-controls="settings">Settings</button></span>
     </div>
     <div id="settings" hidden>
         <div class="row">

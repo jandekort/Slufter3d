@@ -221,8 +221,8 @@ returns there. Both land you there, as *Land* does: you stay on the tower until 
 down beside it. Landing over the tower ends there too, and lower than its railings the tower stops you like a
 wall. The panel is two rows. The first: *Up*, *Down* and *Land* (a tap on *Up* or *Down* is one step and
 holding it keeps climbing or descending; *Land* comes down to the ground), and a tortoise and a hare for slow
-and fast; the visit starts fast. The second: *Before 1993* and *Today*, which show the park of 1971 to 1993 or
-that of today; a number box and *Go*, which jump to a house of the years shown; and a gear that opens the
+and fast; the visit starts fast. The second: *Pre-1993* and *Today*, which show the park of 1971 to 1993 or
+that of today; a number box and *Go*, which jump to a house of the years shown; and *Settings*, which opens the
 settings: *Trees* (`T`) and *Tiles* (`G`), each lit while shown; the weather (*Day*, *Fog*, *Overcast*,
 *Evening*; `F` steps through it); and the lens (`Z` steps through it): *Wide* is the view the visit starts with,
 68 degrees from top to bottom, and 28 to 100 mm are what such a lens on 35 mm film sees, to stand where an old

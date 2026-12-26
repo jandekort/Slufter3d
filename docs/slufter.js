@@ -77,7 +77,9 @@ import { Sky } from "three/addons/objects/Sky.js";
     const keys = { ahead: false, back: false, left: false, right: false, stepLeft: false, stepRight: false,
         up: false, down: false };
 
+    const loading = document.getElementById("loading");
     function fail(text) {
+        loading.hidden = true;
         hud.error.textContent = text;
     }
 
@@ -672,7 +674,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             if (gotoRequested > 0) {
                 if (!world.slufter_goto(gotoRequested)) {
                     numberInput.value = "";
-                    numberInput.placeholder = "no " + gotoRequested;
+                    numberInput.placeholder = "none";
                 }
                 gotoRequested = 0;
             }
@@ -739,6 +741,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 placeShadows(eye, Number(f[10]));
             }
             renderer.render(scene, camera);
+            loading.hidden = true;      // the first picture is there
 
             const compass = COMPASS[Math.round(Number(f[8]) / 45.0) % 8];
             const flying = Number(f[10]) > 0;
