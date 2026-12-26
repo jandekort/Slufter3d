@@ -75,6 +75,16 @@ for (let k = 0; k < ground; k += 101) {
 }
 check(upwards, "the normals of the land point upwards");
 check(world.slufter_fog_range() > 1000.0, "the land fades over kilometres");
+// The nodes of the finest grid, for the grass: as many as its tiles say, and the ground under the start among them
+{
+    const grid = new Float32Array(world.memory.buffer, world.slufter_tiles(), 6).slice();
+    const columns = world.slufter_node_columns();
+    const rows = world.slufter_node_rows();
+    const nodes = new Float32Array(world.memory.buffer, world.slufter_node_heights(), columns * rows);
+    check(columns === Math.round((grid[2] - grid[0]) / grid[4]) + 1 && rows === Math.round((grid[3] - grid[1]) / grid[4]) + 1,
+        "the finest grid has " + columns + " x " + rows + " nodes");
+    check(nodes.every((h) => Number.isFinite(h) && h > -5.0 && h < 60.0), "its heights are those of dunes");
+}
 const tiles = new Float32Array(world.memory.buffer, world.slufter_tiles(), 6);
 check(tiles[0] < 0.0 && tiles[2] > 0.0 && tiles[1] < tiles[3] && tiles[4] === 3.0 && tiles[5] > 0.0 && tiles[5] < 0.1,
     "tiles of 3 m on the park grid, " + tiles[5] + " lighter and darker");

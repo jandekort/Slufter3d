@@ -432,6 +432,6 @@ void Scene::addTrees(const World& world)
         // Which way a tree leans follows from where it stands: the same on every run
         const double turn = std::fmod(std::abs(tree.m_east * 12.9898 + tree.m_north * 78.233), 6.283185307179586);
         pine.build(m_mesh, Vec3(tree.m_east, terrain.height(tree.m_east, tree.m_north), -tree.m_north),
-            tree.m_height, tree.m_crownRadius, turn);
+            tree.m_height, tree.m_crownRadius, turn, tree.m_hasSeason ? &tree.m_season : nullptr);
     }
 }

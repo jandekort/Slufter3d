@@ -31,6 +31,12 @@ import { Sky } from "three/addons/objects/Sky.js";
     // Grain on the ground close by: the pixels of the photograph are 25 cm. sizes: the grain repeats every so
     // many metres, twice, which makes its specks 1 to 5 cm and 4 to 30 cm wide; strength: how much lighter
     // and darker it makes the ground at most; fade: it fades out between these distances [m]
+    // Grass: tufts of marram stand on the ground of the park around the visitor, where data/ground_grass.png
+    // says the dunes are grown over. side: the tufts fill a square of this many places a side, spacing metres
+    // apart, a little ahead of the visitor; blades: to a tuft; height: of a tuft, from and to [m]; width: of a
+    // blade at its foot [m], more further away so that it stays about a pixel wide
+    const GRASS = PHONE ? { side: 60, spacing: 0.6, blades: 8, height: [0.35, 0.85], width: 0.028 }
+        : { side: 104, spacing: 0.45, blades: 11, height: [0.35, 0.85], width: 0.022 };
     const DETAIL = { sizes: [3.0, 17.0], strength: 0.5, fade: [12.0, 80.0] };
     // The shadows of the sun lie in a square around the visitor, drawn on a map of mapSize pixels a side. reach:
     // half the side of the square on the ground [m]; it doubles as often as needed to hold perAltitude metres
@@ -154,6 +160,8 @@ import { Sky } from "three/addons/objects/Sky.js";
             toggleTrees();
         } else if (event.code === "KeyG") {
             toggleTiles();
+        } else if (event.code === "KeyP") {
+            toggleAerial();
         } else if (event.code === "KeyF") {
             nextWeather();
         } else if (event.code === "KeyZ") {
@@ -212,7 +220,15 @@ import { Sky } from "three/addons/objects/Sky.js";
         tilesButton.classList.toggle("on", showTiles);
         tilesButton.setAttribute("aria-pressed", String(showTiles));
     }
-    [[treesButton, toggleTrees, showTrees], [tilesButton, toggleTiles, showTiles]].forEach(function (entry) {
+    const aerialButton = document.getElementById("aerial");
+    let showAerial = true;   // true->the aerial photograph lies on the ground of today, with the grass
+    function toggleAerial() {
+        showAerial = !showAerial;
+        aerialButton.classList.toggle("on", showAerial);
+        aerialButton.setAttribute("aria-pressed", String(showAerial));
+    }
+    [[treesButton, toggleTrees, showTrees], [tilesButton, toggleTiles, showTiles],
+        [aerialButton, toggleAerial, showAerial]].forEach(function (entry) {
         entry[0].classList.toggle("on", entry[2]);
         entry[0].setAttribute("aria-pressed", String(entry[2]));
         entry[0].addEventListener("click", function () {
@@ -494,6 +510,122 @@ import { Sky } from "three/addons/objects/Sky.js";
             envMapIntensity: 0.45 }), false)
     };
 
+    // The grass. Every tuft is the same handful of blades, drawn once for every place of a square around the
+    // visitor; the graphics card works out where each place lies, how high the ground is there, whether grass
+    // grows there and which colour the photograph has there, so the page does no work when the visitor moves.
+    // A place belongs to the ground, not to the visitor: a tuft stays where it is when he walks on.
+    const grass = { mesh: null, reach: 0.5 * GRASS.side * GRASS.spacing, forward: new THREE.Vector2() };
+    function makeGrass(world, tiles) {
+        // One tuft: blades in a ring, each a strip that narrows to a point. position: x across the blade from
+        // -0.5 to 0.5, y along it from 0 at the foot to 1 at the tip. blade: the way it points [rad], how far
+        // it leans over, its share of the tuft's height and how far from the middle it stands [m]
+        const along = [0.0, 0.35, 0.7];
+        const positions = [];
+        const blades = [];
+        const indices = [];
+        for (let b = 0; b < GRASS.blades; ++b) {
+            const seed = function (k) { return (Math.sin(12.9898 * (b + 1) + 78.233 * k) * 43758.5453) % 1.0; };
+            const blade = [2.0 * Math.PI * (b + 0.6 * seed(1)) / GRASS.blades, 0.25 + 0.6 * Math.abs(seed(2)),
+                0.6 + 0.4 * Math.abs(seed(3)), 0.015 + 0.05 * Math.abs(seed(4))];
+            const first = positions.length / 3;
+            along.forEach(function (t) {
+                positions.push(-0.5, t, 0.0, 0.5, t, 0.0);
+                blades.push.apply(blades, blade.concat(blade));
+            });
+            positions.push(0.0, 1.0, 0.0);
+            blades.push.apply(blades, blade);
+            indices.push(first, first + 1, first + 3, first, first + 3, first + 2, first + 2, first + 3, first + 5,
+                first + 2, first + 5, first + 4, first + 4, first + 5, first + 6);
+        }
+        const geometry = new THREE.InstancedBufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute("blade", new THREE.Float32BufferAttribute(blades, 4));
+        geometry.setIndex(indices);
+        geometry.instanceCount = GRASS.side * GRASS.side;
+        // The heights of the nodes of the finest grid, as a picture the graphics card can read
+        const columns = world.slufter_node_columns();
+        const rows = world.slufter_node_rows();
+        const heights = new THREE.DataTexture(new Float32Array(world.memory.buffer, world.slufter_node_heights(),
+            columns * rows).slice(), columns, rows, THREE.RedFormat, THREE.FloatType);
+        heights.needsUpdate = true;
+        const material = new THREE.ShaderMaterial({
+            uniforms: Object.assign({
+                uHeights: { value: heights }, uGrid: { value: new THREE.Vector3(tiles[0], tiles[1], tiles[4]) },
+                uNodes: { value: new THREE.Vector2(columns, rows) },
+                uCentre: { value: new THREE.Vector2() }, uSpacing: { value: GRASS.spacing }, uSide: { value: GRASS.side },
+                uReach: { value: grass.reach }, uTall: { value: new THREE.Vector2(GRASS.height[0], GRASS.height[1]) },
+                uWidth: { value: GRASS.width }, uTime: { value: 0.0 }, uEye: { value: new THREE.Vector3() },
+                uLow: { value: 1.0 },      // 1 on the ground, less higher up: from the air the grass is too small to see
+                uGrass: { value: null }, uPhoto: cover.uPhoto0, uArea: { value: cover.uCoverArea.value[0] },
+                uLight: { value: 1.0 / EXPOSURE }
+            }, grade, THREE.UniformsUtils.clone(THREE.UniformsLib.fog)),
+            vertexShader:
+                "uniform sampler2D uHeights; uniform vec3 uGrid; uniform vec2 uNodes; uniform vec2 uCentre;" +
+                "uniform float uSpacing; uniform float uSide; uniform float uReach; uniform vec2 uTall; uniform float uWidth;" +
+                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
+                "attribute vec4 blade;" +
+                "varying vec3 vColor; varying float vFogDepth;" +
+                // A number from 0 to 1 for a place, the same every time
+                "float chance(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }" +
+                // The ground as the mesh draws it: a tile of the grid is two triangles, split from south-west to north-east
+                "float groundAt(vec2 place) {" +
+                "    vec2 g = (place - uGrid.xy) / uGrid.z;" +
+                "    vec2 corner = clamp(floor(g), vec2(0.0), uNodes - 2.0);" +
+                "    vec2 f = clamp(g - corner, 0.0, 1.0);" +
+                "    ivec2 n = ivec2(corner);" +
+                "    float sw = texelFetch(uHeights, n, 0).r;" +
+                "    float se = texelFetch(uHeights, n + ivec2(1, 0), 0).r;" +
+                "    float nw = texelFetch(uHeights, n + ivec2(0, 1), 0).r;" +
+                "    float ne = texelFetch(uHeights, n + ivec2(1, 1), 0).r;" +
+                "    return f.x >= f.y ? sw + (se - sw) * f.x + (ne - se) * f.y : sw + (ne - nw) * f.x + (nw - sw) * f.y;" +
+                "}" +
+                "void main() {" +
+                "    float id = float(gl_InstanceID);" +
+                "    vec2 cell = vec2(mod(id, uSide), floor(id / uSide)) - 0.5 * uSide + floor(uCentre / uSpacing);" +
+                "    float r1 = chance(cell); float r2 = chance(cell + 17.3); float r3 = chance(cell + 51.7); float r4 = chance(cell + 91.1);" +
+                "    vec2 place = (cell + vec2(r1, r2)) * uSpacing;" +     // east and north [m]
+                "    vec2 at = (place - uArea.xy) / (uArea.zw - uArea.xy);" +
+                "    float thick = at == clamp(at, 0.0, 1.0) ? textureLod(uGrass, at, 0.0).r : 0.0;" +
+                "    float fade = (1.0 - smoothstep(0.65 * uReach, uReach, distance(place, uCentre))) * uLow;" +
+                "    if (fade <= 0.0 || thick < 0.08 + 0.84 * r3) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }" +
+                "    float t = position.y;" +
+                "    float tall = mix(uTall.x, uTall.y, r4) * (0.6 + 0.4 * thick) * blade.z * (0.35 + 0.65 * fade);" +
+                "    float turn = blade.x + 6.2832 * r3;" +
+                "    vec2 out_ = vec2(cos(turn), sin(turn));" +
+                "    float ground = groundAt(place);" +
+                "    float away = distance(vec3(place.x, ground, -place.y), uEye);" +
+                // The wind: every tuft sways, and gusts pass over the dune
+                "    float sway = 0.05 * sin(1.9 * uTime + 0.35 * place.x + 0.27 * place.y + blade.x) + 0.05 * sin(0.7 * uTime + 0.06 * place.x - 0.04 * place.y);" +
+                "    vec2 flat_ = out_ * (blade.w + blade.y * t * t * tall) + vec2(0.8, 0.6) * sway * t * t * tall * 2.0" +
+                "        + vec2(-out_.y, out_.x) * position.x * uWidth * (1.0 + 0.05 * away) * (1.0 - 0.8 * t);" +
+                "    float up = tall * t * (1.0 - 0.3 * blade.y * t) - 0.03;" +
+                "    vec4 mvPosition = viewMatrix * vec4(place.x + flat_.x, ground + up, -(place.y + flat_.y), 1.0);" +
+                // The colour of the photograph where the tuft stands: darker at its foot, lighter and more like straw at its tip
+                "    vec3 photo = textureLod(uPhoto, at, 1.0).rgb;" +
+                "    vec3 straw = vec3(0.62, 0.55, 0.30) * dot(photo, vec3(0.3333)) * 1.9;" +
+                "    vColor = mix(photo, straw, 0.3) * mix(0.5, 1.15, t) * (0.85 + 0.3 * chance(cell + blade.x));" +
+                "    vFogDepth = -mvPosition.z;" +
+                "    gl_Position = projectionMatrix * mvPosition;" +
+                "}",
+            fragmentShader:
+                "uniform float uLight; uniform float uGrey; uniform vec3 uTint; uniform vec3 fogColor; uniform float fogDensity;" +
+                "varying vec3 vColor; varying float vFogDepth;" +
+                "void main() {" +
+                "    gl_FragColor = vec4(vColor * uLight, 1.0);\n" +
+                "    #include <tonemapping_fragment>\n" +
+                "    #include <colorspace_fragment>\n" +
+                "    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114))), uGrey) * uTint;" +
+                "    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * vFogDepth));" +
+                "}",
+            side: THREE.DoubleSide, fog: true
+        });
+        grass.mesh = new THREE.Mesh(geometry, material);
+        grass.mesh.frustumCulled = false;
+        grass.mesh.matrixAutoUpdate = false;
+        grass.mesh.visible = false;
+        scene.add(grass.mesh);
+    }
+
     // A part of the world's mesh as three.js takes it. The mesh is cut into squares of cell metres (0->one piece),
     // by the first corner of every triangle, so that only what is in view is drawn. The corners of a triangle
     // are put in the order that makes it face the way its normals say. A piece is 21 bytes a vertex, and is let
@@ -599,8 +731,9 @@ import { Sky } from "three/addons/objects/Sky.js";
     // other years is drawn without it.
     const photos = { arrived: [false, false, false], today: true, year: null };
     function showPhotos() {
-        cover.uPhotoOn.value.set(photos.today && photos.arrived[0] ? 1.0 : 0.0, photos.today && photos.arrived[1] ? 1.0 : 0.0,
-            photos.today && photos.arrived[2] ? 1.0 : 0.0);
+        const shown = photos.today && showAerial;
+        cover.uPhotoOn.value.set(shown && photos.arrived[0] ? 1.0 : 0.0, shown && photos.arrived[1] ? 1.0 : 0.0,
+            shown && photos.arrived[2] ? 1.0 : 0.0);
     }
     function coverGround(ground) {
         const picture = function (file, isColour, arrived) {
@@ -618,6 +751,11 @@ import { Sky } from "three/addons/objects/Sky.js";
                     texture.wrapT = THREE.RepeatWrapping;
                     cover.uDetail.value = texture;
                     cover.uDetailOn.value = DETAIL.strength;
+                });
+            }
+            if (entry.grass && index === 0) {
+                picture(entry.grass.file, false, function (texture) {
+                    grass.picture = texture;
                 });
             }
             if (entry.relief && index === 0) {
@@ -702,6 +840,7 @@ import { Sky } from "three/addons/objects/Sky.js";
         const tilePair = 2.0 * tiles[4];   // origins a pair of tiles apart keep odd tiles odd
         tile.uTileArea.value.set(tiles[0] - 0.01, tiles[1] - 0.01, tiles[2] + 0.01, tiles[3] + 0.01);
         tile.uTileSize.value = tiles[4];
+        makeGrass(world, tiles);
 
         // The weather: its sky, its light and its haze
         const clearRange = world.slufter_fog_range();
@@ -845,7 +984,23 @@ import { Sky } from "three/addons/objects/Sky.js";
             dome.position.copy(camera.position);
             dome.updateMatrixWorld();
             // Under the photograph: no roads of the mesh and no drawn shadows on the ground
+            showPhotos();
             const photographed = cover.uPhotoOn.value.x > 0.0;
+            // The grass stands where the photograph lies, around a spot a little ahead of the visitor, and
+            // only when he is near enough to the ground to see it
+            if (grass.picture && grass.mesh.material.uniforms.uGrass.value === null) {
+                grass.mesh.material.uniforms.uGrass.value = grass.picture;
+            }
+            const low = 1.0 - Math.min(1.0, Math.max(0.0, (Number(f[10]) - 0.4 * grass.reach) / (0.4 * grass.reach)));
+            grass.mesh.visible = photographed && grass.mesh.material.uniforms.uGrass.value !== null && low > 0.0;
+            if (grass.mesh.visible) {
+                const uniforms = grass.mesh.material.uniforms;
+                grass.forward.set(gaze[0], -gaze[2]).normalize();
+                uniforms.uCentre.value.set(eye[0] + 0.3 * grass.reach * grass.forward.x, -eye[2] + 0.3 * grass.reach * grass.forward.y);
+                uniforms.uEye.value.set(eye[0], eye[1], eye[2]);
+                uniforms.uTime.value = now / 1000.0;
+                uniforms.uLow.value = low;
+            }
             if (parts.roads.visible === photographed) {
                 parts.roads.visible = !photographed;
                 parts.ground.children.forEach(function (mesh) { mesh.receiveShadow = !photographed; });

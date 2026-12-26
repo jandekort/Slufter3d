@@ -13,6 +13,10 @@
         "file": "ground_relief.jpg",
         "cell_m": 0.5
       },
+      "grass": {
+        "file": "ground_grass.png",
+        "cell_m": 0.5
+      },
       "photo_year": 2026,
       "photo": {
         "file": "ground_park_photo.jpg",

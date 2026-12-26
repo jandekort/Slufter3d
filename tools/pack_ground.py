@@ -15,6 +15,9 @@
 # picture for each grid of the ground, docs/data/ground_<grid>_photo.jpg, and a smaller one for phones. Where the
 # photograph is blank, out at sea, it is filled in from its nearest part. Without raw/aerial/ the ground keeps
 # its drawn colours.
+# docs/data/ground_grass.png says where on the ground of the park the page may stand tufts of grass: on the
+# dunes and in the yards of the BGT, not on roads, paving, water or mown grass, not by the houses, and thinner
+# where the photograph shows bare sand.
 # docs/data/ground_detail.png is grain for the ground close by, made here from random numbers.
 # docs/data/ground.json says what there is and where it lies; the page reads that first.
 #
@@ -24,11 +27,15 @@ import os
 
 import numpy as np
 import rasterio
+import rasterio.enums
+import rasterio.features
+import rasterio.transform
 import rasterio.windows
 from PIL import Image
 from scipy import ndimage
+from shapely.geometry import shape
 
-from pack_world import LEVELS, ORIGIN, TERRAIN
+from pack_world import LEVELS, ORIGIN, TERRAIN, currentFeatures
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.path.join(ROOT, "docs", "data")
@@ -43,6 +50,13 @@ PHOTO_SIDES = {"photo": 4096, "photo_small": 2048}  # longest side [pixels]: wha
 PHOTOS = {"park": "park_rgb_25cm", "tip": "tip_rgb_1m", "horizon": "horizon_rgb_4m"}    # the file for each grid
 DETAIL_SIDE = 512        # of ground_detail.png [pixels]
 DETAIL_GRAINS = [(1.2, 0.5), (3.0, 0.3), (9.0, 0.2)]   # its grain: size [pixels] and share, fine to coarse
+HOUSES = os.path.join(ROOT, "data", "houses.json")
+# Where the rough grass of the dunes grows, for ground_grass.png. On the BGT: 1 on these kinds of ground with
+# vegetation and on yards, 0 on everything else: roads, verges, paving, water, mown grass, fields
+GRASS_GROUND = {"duin", "heide", "loofbos", "naaldbos", "gemengd bos", "struiken", "rietland", "erf", "onverhard"}
+GRASS_CLEAR = 1.5        # no grass within this distance of a road, a building or water [m]
+GRASS_HOUSE = 2.5        # nor within this distance of a house or tent of data/houses.json, where the terrace is [m]
+SAND = (175.0, 205.0)    # in the photograph, ground this light is bare sand: grass thins out between these values
 BLANK = 250              # a pixel with red, green and blue all this high may be blank: outside the photograph
 BLANK_AREA = 2000        # and is, when it lies in a patch of this many such pixels
 
@@ -103,6 +117,56 @@ def makeDetail():
     return {"file": "ground_detail.png"}
 
 
+def makeGrass(level):
+    """Where the page may stand tufts of grass on the ground of the park: one number for every 0.5 m, 0 for
+    none to 255 for the thickest. The BGT says what kind of ground it is, the houses and tents keep their
+    terraces clear, and the photograph, when it is there, shows where the dunes are bare sand."""
+    west, south, east, north = extentOf(level)
+    cell = 0.5
+    width, height = int(round((east - west) / cell)), int(round((north - south) / cell))
+    transform = rasterio.transform.from_origin(west, north, cell, cell)
+
+    def drawn(geometries):
+        geometries = [g for g in geometries if not g.is_empty]
+        if not geometries:
+            return np.zeros((height, width), dtype=bool)
+        return rasterio.features.rasterize(geometries, out_shape=(height, width), transform=transform,
+                                           all_touched=True).astype(bool)
+
+    def kind(feature):
+        return (feature["properties"].get("fysiek_voorkomen") or "").lower()
+
+    grows = []
+    clear = []
+    for collection in ("begroeidterreindeel", "onbegroeidterreindeel"):
+        for feature in currentFeatures(collection):
+            (grows if kind(feature) in GRASS_GROUND else clear).append(shape(feature["geometry"]))
+    for collection in ("wegdeel", "ondersteunendwegdeel", "waterdeel", "pand"):
+        clear += [shape(feature["geometry"]) for feature in currentFeatures(collection)]
+    near = ndimage.binary_dilation(drawn(clear), iterations=int(round(GRASS_CLEAR / cell)))
+    houses = []
+    for house in json.load(open(HOUSES))["houses"]:
+        houses.append(shape({"type": "Point", "coordinates": (house["x"], house["y"])}).buffer(
+            0.5 * max(house["length"], house["width"]) + GRASS_HOUSE))
+    grass = (drawn(grows) & ~near & ~drawn(houses)).astype(np.float64)
+
+    source = os.path.join(AERIAL, PHOTOS[level["name"]] + ".tif")
+    if os.path.exists(source):
+        with rasterio.open(source) as raster:
+            window = rasterio.windows.from_bounds(west, south, east, north, raster.transform)
+            light = raster.read(window=window, out_shape=(3, height, width),
+                                resampling=rasterio.enums.Resampling.average).astype(np.float64).mean(axis=0)
+        grass *= 1.0 - np.clip((light - SAND[0]) / (SAND[1] - SAND[0]), 0.0, 1.0)
+    grass = ndimage.gaussian_filter(grass, 1.0)
+    path = os.path.join(OUT, "ground_grass.png")
+    Image.fromarray(np.round(255.0 * grass).astype(np.uint8)).save(path)
+    os.makedirs(PREVIEW, exist_ok=True)
+    Image.fromarray(np.round(255.0 * grass).astype(np.uint8)).save(os.path.join(PREVIEW, "grass.png"))
+    print("grass    %d x %d, one number per %.1f m, %.2f MB; grass on %.0f%% of the ground"
+          % (width, height, cell, os.path.getsize(path) / 1e6, 100.0 * (grass > 0.5).mean()))
+    return {"file": "ground_grass.png", "cell_m": cell}
+
+
 def filled(picture):
     """The photograph with its blank parts, large white patches, taken from the nearest part that is not blank"""
     white = np.all(picture >= BLANK, axis=2)
@@ -156,6 +220,7 @@ def main():
         cover = {"name": level["name"], "area": list(level["extent"])}
         if index == 0:
             cover["relief"] = makeRelief(extentOf(level))
+            cover["grass"] = makeGrass(level)
         cover.update(makePhotos(level))
         covers.append(cover)
     ground = {

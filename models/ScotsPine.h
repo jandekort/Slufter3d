@@ -21,8 +21,11 @@ public:
 
     // Mutator
     // height: ground to top [m]; crownRadius [m]; no two trees are alike: turn [rad] sets which way it leans
-    // and where its clumps stand
-    void build(Mesh& mesh, const Vec3& foot, double height, double crownRadius, double turn) const;
+    // and where its clumps stand. season: the colour the crown has in the aerial photograph, so that the trees
+    // are of the same time of year as the ground: a crown that is green there keeps that green, one that is
+    // not is drawn bare, in the colour of twigs; nullptr->the pine's own green
+    void build(Mesh& mesh, const Vec3& foot, double height, double crownRadius, double turn,
+        const Color* season = nullptr) const;
 
 private:
     // The trunk from under the ground to the given height, in two parts, the upper end standing at lean
@@ -61,4 +64,9 @@ private:
     Color m_bark;             // the thin, flaking bark higher up
     Color m_needles;
     Color m_needlesTop;       // the upper clump catches more light
+    Color m_bare;             // a crown without leaves, from afar: twigs
+    double m_green;           // a crown is green in the photograph when its green stands this far above its red and blue
+    double m_season;          // how far the needles lean to the colour of the crown in the photograph
+    double m_seasonShade;     // that colour is of a sunlit crown; its surface is this much darker
+    double m_seasonTop;       // and the upper clump this much lighter than the others
 };

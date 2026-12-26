@@ -32,8 +32,10 @@ TERRAIN = os.path.join(ROOT, "build", "terrain")
 OUT = os.path.join(ROOT, "docs", "data", "world.bin")
 PREVIEW = os.path.join(ROOT, "build", "preview", "world")
 
-VERSION = 5              # 5: every road triangle has its eras; 4: every house has the eras it stands in; 3: the water of a tile may be SEA_MARK
+VERSION = 6              # 6: every tree has the colour of its crown in the aerial photograph; 5: every road triangle has its eras; 4: every house has the eras it stands in; 3: the water of a tile may be SEA_MARK
 TREES = os.path.join(ROOT, "data", "trees.json")   # made by tools/make_trees.py; without it: no trees
+AERIAL = os.path.join(ROOT, "raw", "aerial", "park_rgb_25cm.tif")  # fetched by tools/fetch_aerial.py; without it: no seasons
+CROWN_SHARE = 0.6        # the colour of a tree is that of the photograph within this part of its crown's radius
 ORIGIN = (118700.0, 574700.0)   # RD New of the origin of the application's coordinates: east and north in metres
 
 # The grids, finest first: source of tools/make_terrain.py, cell [m], and west, south, east, north in metres
@@ -425,6 +427,36 @@ def text(value):
     return struct.pack("<B", len(raw)) + raw
 
 
+def crownColours(trees):
+    """For every tree the colour of its crown in the aerial photograph, red, green and blue from 0 to 255, and
+    1; four zeros where the photograph has not been fetched or does not reach. The trees were found in the AHN,
+    which cannot tell a pine from a bare oak; the photograph shows which crowns were green on the day it was
+    taken."""
+    if not os.path.exists(AERIAL):
+        print("trees    no aerial photograph: they keep their own green")
+        return [(0, 0, 0, 0)] * len(trees)
+    with rasterio.open(AERIAL) as source:
+        photo = source.read()
+        bounds = source.bounds
+        cell = source.res[0]
+    colours = []
+    for tree in trees:
+        column = int((tree["x"] - bounds.left) / cell)
+        row = int((bounds.top - tree["y"]) / cell)
+        reach = max(2, int(round(CROWN_SHARE * tree["crown_radius"] / cell)))
+        if not (0 <= column < photo.shape[2] and 0 <= row < photo.shape[1]):
+            colours.append((0, 0, 0, 0))
+            continue
+        window = photo[:, max(0, row - reach):row + reach + 1, max(0, column - reach):column + reach + 1]
+        colours.append(tuple(int(round(v)) for v in window.reshape(3, -1).mean(axis=1)) + (1,))
+    given = [c for c in colours if c[3]]
+    if given:
+        mean = np.mean([c[:3] for c in given], axis=0)
+        print("trees    %d of %d take their colour from the photograph; on average %d, %d, %d"
+              % (len(given), len(trees), mean[0], mean[1], mean[2]))
+    return colours
+
+
 def main():
     levels = [makeLevel(spec) for spec in LEVELS]
     joinLevels(levels)
@@ -465,8 +497,10 @@ def main():
     out += roadEras.tobytes()
     trees = json.load(open(TREES))["trees"] if os.path.exists(TREES) else []
     out += struct.pack("<I", len(trees))
-    for tree in trees:
+    seasons = crownColours(trees)
+    for tree, season in zip(trees, seasons):
         out += struct.pack("<4f", *local((tree["x"], tree["y"])), tree["height"], tree["crown_radius"])
+        out += struct.pack("<4B", *season)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "wb") as handle:

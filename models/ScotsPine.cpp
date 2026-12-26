@@ -46,12 +46,30 @@ ScotsPine::ScotsPine()
     , m_bark(0.60f, 0.37f, 0.23f)
     , m_needles(0.19f, 0.32f, 0.24f)
     , m_needlesTop(0.24f, 0.38f, 0.27f)
+    , m_bare(0.33f, 0.29f, 0.24f)
+    , m_green(0.06)
+    , m_season(0.8)
+    , m_seasonShade(0.85)
+    , m_seasonTop(1.15)
 {
 }
 
-void ScotsPine::build(Mesh& mesh, const Vec3& foot, double height, double crownRadius, double turn) const
+void ScotsPine::build(Mesh& mesh, const Vec3& foot, double height, double crownRadius, double turn,
+    const Color* season /* = nullptr */) const
 {
     const double trunkRadius = std::max(m_trunkRadiusMin, m_trunkRadius * height);
+    // The needles of this tree: the pine's own, or leaning to what the photograph shows of its crown
+    Color needles = m_needles;
+    Color needlesTop = m_needlesTop;
+    if (season != nullptr)
+    {
+        // Green enough to be in leaf or in needle: all at m_green, not at all when no greener than grey
+        const double mean = ((double) season->r + season->g + season->b) / 3.0;
+        const double greener = mean > 0.0 ? ((double) season->g - 0.5 * ((double) season->r + season->b)) / mean : 0.0;
+        const Color crown = m_bare.mixed(season->scaled((float) m_seasonShade), (float) clamp(greener / m_green, 0.0, 1.0));
+        needles = m_needles.mixed(crown, (float) m_season);
+        needlesTop = m_needlesTop.mixed(crown.scaled((float) m_seasonTop), (float) m_season);
+    }
 
     if (height < m_shrubHeight)
     { // Shrub: one clump near the ground
@@ -60,7 +78,7 @@ void ScotsPine::build(Mesh& mesh, const Vec3& foot, double height, double crownR
         addTrunk(mesh, foot, trunkRadius, crownBase + 0.3 * crownHeight, Vec3(0.0, 0.0, 0.0), turn,
             m_shrubTrunkSides);
         addClump(mesh, foot + Vec3(0.0, crownBase + 0.4 * crownHeight, 0.0), crownRadius, 0.6 * crownHeight,
-            0.4 * crownHeight, turn, turn, m_needles);
+            0.4 * crownHeight, turn, turn, needles);
         return;
     }
 
@@ -73,9 +91,9 @@ void ScotsPine::build(Mesh& mesh, const Vec3& foot, double height, double crownR
         addTrunk(mesh, foot, trunkRadius, crownBase + 0.5 * crownHeight, lean, turn, m_trunkSides);
         const Vec3 axis = foot + lean;
         addClump(mesh, axis + Vec3(0.0, crownBase + 0.3 * crownHeight, 0.0), crownRadius, 0.4 * crownHeight,
-            0.3 * crownHeight, turn, turn + 1.0, m_needles);
+            0.3 * crownHeight, turn, turn + 1.0, needles);
         addClump(mesh, axis + Vec3(0.0, crownBase + 0.66 * crownHeight, 0.0), 0.6 * crownRadius, 0.34 * crownHeight,
-            0.2 * crownHeight, turn + 0.5, turn + 2.0, m_needlesTop);
+            0.2 * crownHeight, turn + 0.5, turn + 2.0, needlesTop);
         return;
     }
 
@@ -100,13 +118,13 @@ void ScotsPine::build(Mesh& mesh, const Vec3& foot, double height, double crownR
         const double fork = crownBase - (0.05 + 0.2 * scatter(seed + 4.0)) * crownHeight;
         addLimb(mesh, foot + lean * (fork / trunkTop) + Vec3(0.0, fork, 0.0), center, m_taper * trunkRadius);
         addClump(mesh, center, size, 0.3 * crownHeight, 0.2 * crownHeight, angle, seed,
-            m_needles.mixed(m_needlesTop, (float) (0.5 * scatter(seed + 5.0))));
+            needles.mixed(needlesTop, (float) (0.5 * scatter(seed + 5.0))));
     }
     { // The clump on top: a little to one side, up to the top of the tree
         const double shift = m_topShift * crownRadius;
         const Vec3 center = axis + around(turn) * shift + Vec3(0.0, crownBase + 0.62 * crownHeight, 0.0);
         addClump(mesh, center, m_topRadius * crownRadius, 0.38 * crownHeight, 0.24 * crownHeight, turn + 0.5,
-            turn + 3.0, m_needlesTop);
+            turn + 3.0, needlesTop);
     }
 }
 

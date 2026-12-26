@@ -23,6 +23,7 @@ namespace
         float m_gaze[3] = { 0.0f, 0.0f, 0.0f };
         float m_clip[2] = { 0.0f, 0.0f };
         float m_tiles[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+        std::vector<float> m_nodes;         // the heights of the nodes of the finest grid
         std::string m_hud;
     };
 
@@ -239,6 +240,35 @@ SLUFTER_EXPORT(slufter_tiles) const float* slufter_tiles()
     a.m_tiles[4] = (float) finest.getCell();
     a.m_tiles[5] = (float) game().getScene().getTileContrast();
     return a.m_tiles;
+}
+
+// The heights of the nodes of the finest grid [m NAP], rows from south to north, each from west to east: the
+// page stands the grass on the ground with them. The grid is that of slufter_tiles; a row has
+// slufter_node_columns nodes
+SLUFTER_EXPORT(slufter_node_heights) const float* slufter_node_heights()
+{
+    App& a = app();
+    const TerrainLevel& finest = game().getWorld().getTerrain().getLevel(0);
+    a.m_nodes.clear();
+    a.m_nodes.reserve(finest.getNx() * finest.getNz());
+    for (size_t j = 0; j < finest.getNz(); ++j)
+    {
+        for (size_t i = 0; i < finest.getNx(); ++i)
+        {
+            a.m_nodes.push_back((float) finest.nodeHeight(i, j));
+        }
+    }
+    return a.m_nodes.data();
+}
+
+SLUFTER_EXPORT(slufter_node_columns) int slufter_node_columns()
+{
+    return (int) game().getWorld().getTerrain().getLevel(0).getNx();
+}
+
+SLUFTER_EXPORT(slufter_node_rows) int slufter_node_rows()
+{
+    return (int) game().getWorld().getTerrain().getLevel(0).getNz();
 }
 
 // Distance over which the land fades into the haze on a clear day [m]

@@ -3,6 +3,8 @@
 // Created: 2026-11-16
 #pragma once
 
+#include "Color.h"
+
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -63,6 +65,8 @@ struct WorldData
         double m_north = 0.0;
         double m_height = 0.0;          // ground to top [m]
         double m_crownRadius = 0.0;     // [m]
+        bool m_hasSeason = false;       // true->m_season is given
+        Color m_season;                 // the colour its crown has in the aerial photograph
     };
 
     static float dry() { return -1.0e9f; }  // value of Level::m_water on a tile without water

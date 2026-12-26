@@ -11,7 +11,7 @@
 namespace
 {
     const std::uint32_t magic = 0x33464c53;     // "SLF3"
-    const std::uint32_t version = 5;
+    const std::uint32_t version = 6;
     const std::int16_t noWater = -32768;
     const std::int16_t seaMark = -32767;        // in place of a water level: the tile is sea
     const double centimetre = 0.01;
@@ -174,6 +174,11 @@ WorldData WorldData::parse(const unsigned char* bytes, size_t size)
             tree.m_north = in.take<float>();
             tree.m_height = in.take<float>();
             tree.m_crownRadius = in.take<float>();
+            const float red = (float) in.take<std::uint8_t>() / 255.0f;
+            const float green = (float) in.take<std::uint8_t>() / 255.0f;
+            const float blue = (float) in.take<std::uint8_t>() / 255.0f;
+            tree.m_season = Color(red, green, blue);
+            tree.m_hasSeason = in.take<std::uint8_t>() != 0;
             require(tree.m_height > 0.0 && tree.m_crownRadius > 0.0, "World file: size of a tree");
             data.m_trees.push_back(tree);
         }

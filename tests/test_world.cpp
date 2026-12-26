@@ -481,6 +481,14 @@ int main(int argc, char** argv)
         }
         const size_t trees = world.getData().m_trees.size();
         check(trees > 1000, "the trees of the AHN are in the world: " + std::to_string(trees));
+        { // The trees take the time of year from the aerial photograph: all of them, or none when it is not there
+            size_t withSeason = 0;
+            for (const WorldData::TreeRecord& tree : world.getData().m_trees)
+            {
+                withSeason += tree.m_hasSeason ? 1 : 0;
+            }
+            check(withSeason == 0 || withSeason == trees, std::to_string(withSeason) + " trees have the colour of their crown");
+        }
         check(scene.treeVertexCount() >= 54 * trees && scene.treeVertexCount() % 3 == 0
             && scene.groundVertexCount() + scene.seaVertexCount() + scene.treeVertexCount() + scene.flatVertexCount()
                 < mesh.vertexCount(),
