@@ -45,17 +45,36 @@ new Uint8Array(world.memory.buffer, address, file.byteLength).set(file);
 world.slufter_init();
 
 const count = world.slufter_vertex_count();
-const sky = world.slufter_sky_vertex_count();
-const flat = world.slufter_flat_vertex_count();
-const trees = world.slufter_tree_vertex_count();
-check(trees > 0 && sky + trees + flat < count, "trees just before the roads and the water (" + trees + ")");
-check(count > 500000, "mesh holds the world: " + count + " vertices");
-check(sky > 0 && flat > 0 && sky + flat < count, "sky first (" + sky + "), roads and water last (" + flat + ")");
-const vertices = new Float32Array(world.memory.buffer, world.slufter_vertices(), count * 6);
-check(vertices.every(Number.isFinite), "all vertices are finite");
-check(world.slufter_fog_range() > 1000.0, "the land fades over kilometres");
+const bytes = world.slufter_bytes_per_vertex();
 const ground = world.slufter_ground_vertex_count();
-check(ground > 100000 && ground % 3 === 0 && sky + ground + trees + flat < count, "the land right after the sky (" + ground + ")");
+const sea = world.slufter_sea_vertex_count();
+const trees = world.slufter_tree_vertex_count();
+const flat = world.slufter_flat_vertex_count();
+const water = world.slufter_water_vertex_count();
+check(count > 500000, "mesh holds the world: " + count + " vertices");
+check(bytes === 28, "a vertex is a corner, a colour and a normal: " + bytes + " bytes");
+check(ground > 100000 && ground % 3 === 0 && sea > 0 && sea % 3 === 0, "the land first (" + ground + "), then the sea (" + sea + ")");
+check(trees > 0 && ground + sea + trees + flat < count, "trees just before the water and the roads (" + trees + ")");
+check(flat > 0 && water > 0 && water < flat && water % 3 === 0, "water and roads last (" + flat + "), the water first (" + water + ")");
+// Six floats, then the normal folded into two numbers of 16 bits: seven floats wide, fourteen shorts wide
+const floats = new Float32Array(world.memory.buffer, world.slufter_vertices(), count * 7);
+const shorts = new Uint16Array(world.memory.buffer, world.slufter_vertices(), count * 14);
+let finite = true;
+for (let k = 0; k < count; ++k) {
+    for (let f = 0; f < 6; ++f) {
+        finite = finite && Number.isFinite(floats[7 * k + f]);
+    }
+}
+check(finite, "all vertices are finite");
+// Unfolded as the page does: the land faces upwards
+let upwards = true;
+for (let k = 0; k < ground; k += 101) {
+    const u = shorts[14 * k + 12] / 65535.0 * 2.0 - 1.0;
+    const v = shorts[14 * k + 13] / 65535.0 * 2.0 - 1.0;
+    upwards = upwards && 1.0 - Math.abs(u) - Math.abs(v) > 0.0;
+}
+check(upwards, "the normals of the land point upwards");
+check(world.slufter_fog_range() > 1000.0, "the land fades over kilometres");
 const tiles = new Float32Array(world.memory.buffer, world.slufter_tiles(), 6);
 check(tiles[0] < 0.0 && tiles[2] > 0.0 && tiles[1] < tiles[3] && tiles[4] === 3.0 && tiles[5] > 0.0 && tiles[5] < 0.1,
     "tiles of 3 m on the park grid, " + tiles[5] + " lighter and darker");
@@ -104,6 +123,11 @@ check(hud()[10] === "0", "and lands again");
 
 const matrix = new Float32Array(world.memory.buffer, world.slufter_view_projection(1.6), 16);
 check(matrix.every(Number.isFinite), "view-projection matrix is finite");
+// What the page builds its camera from: the eye, where it looks and how far the picture reaches
+const gaze = new Float32Array(world.memory.buffer, world.slufter_gaze(), 3);
+check(Math.abs(Math.hypot(gaze[0], gaze[1], gaze[2]) - 1.0) < 1e-5, "the gaze is a unit vector");
+const clip = new Float32Array(world.memory.buffer, world.slufter_clip(), 2);
+check(clip[0] > 0.0 && clip[0] < 10.0 && clip[1] > 10000.0, "the picture reaches from " + clip[0].toFixed(2) + " m to " + clip[1] + " m");
 world.slufter_reset();
 world.slufter_set_controls(0.0, 0.0, 0.0, 0.0);
 run(3.0);

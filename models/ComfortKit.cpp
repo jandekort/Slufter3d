@@ -213,8 +213,7 @@ namespace ComfortKit
             const double rise = raised ? std::max(0.0, top - ground) * (1.0 - (double) row / (double) rows) : 0.0;
             return b.onWall(side, at, ground + rise, out);
         };
-        // Lit as if level, so that the slight slopes between the tiles do not show
-        const Color lit = b.mesh().litGround(color, Vec3(0.0, 1.0, 0.0));
+        // Flat triangles: lit as if level, so that the slight slopes between the tiles do not show
         for (size_t i = 0; i + 1 < ats.size(); ++i)
         {
             for (int j = 0; j < rows; ++j)
@@ -223,8 +222,8 @@ namespace ComfortKit
                 const Vec3 p10 = place(ats[i + 1], j);
                 const Vec3 p11 = place(ats[i + 1], j + 1);
                 const Vec3 p01 = place(ats[i], j + 1);
-                b.mesh().addFlatTriangle(p00, p10, p11, lit, lit, lit);
-                b.mesh().addFlatTriangle(p00, p11, p01, lit, lit, lit);
+                b.mesh().addFlatTriangle(p00, p10, p11, color, color, color);
+                b.mesh().addFlatTriangle(p00, p11, p01, color, color, color);
             }
         }
     }

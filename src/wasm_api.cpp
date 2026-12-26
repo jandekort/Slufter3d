@@ -20,7 +20,8 @@ namespace
         std::unique_ptr<Game> m_game;
         Mat4 m_viewProjection;
         float m_eye[3] = { 0.0f, 0.0f, 0.0f };
-        float m_horizon[3] = { 0.0f, 0.0f, 0.0f };
+        float m_gaze[3] = { 0.0f, 0.0f, 0.0f };
+        float m_clip[2] = { 0.0f, 0.0f };
         float m_tiles[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
         std::string m_hud;
     };
@@ -125,27 +126,23 @@ SLUFTER_EXPORT(slufter_step) void slufter_step(float elapsed)
     game().step(elapsed);
 }
 
+// The mesh holds, in this order: the land, the sea, everything that stands on the land, the trees, the ponds
+// and ditches, and the roads. The counts below say where each begins and ends.
 SLUFTER_EXPORT(slufter_vertex_count) int slufter_vertex_count()
 {
     return (int) game().getScene().getMesh().vertexCount();
 }
 
-// The first vertices are the sky, to be drawn around the eye
-SLUFTER_EXPORT(slufter_sky_vertex_count) int slufter_sky_vertex_count()
-{
-    return (int) game().getScene().skyVertexCount();
-}
-
-// The last vertices lie flat on the ground (roads, water), to be drawn after the rest, nudged towards the eye
-SLUFTER_EXPORT(slufter_flat_vertex_count) int slufter_flat_vertex_count()
-{
-    return (int) game().getScene().flatVertexCount();
-}
-
-// The land comes just after the sky, so that the page can draw its tiles on it
+// The first vertices are the land, on which the page draws its tiles
 SLUFTER_EXPORT(slufter_ground_vertex_count) int slufter_ground_vertex_count()
 {
     return (int) game().getScene().groundVertexCount();
+}
+
+// The sea comes just after the land
+SLUFTER_EXPORT(slufter_sea_vertex_count) int slufter_sea_vertex_count()
+{
+    return (int) game().getScene().seaVertexCount();
 }
 
 // The trees come just before the flat vertices, so that the page can leave them out
@@ -154,8 +151,26 @@ SLUFTER_EXPORT(slufter_tree_vertex_count) int slufter_tree_vertex_count()
     return (int) game().getScene().treeVertexCount();
 }
 
-// Six floats per vertex: x, y, z, r, g, b
-SLUFTER_EXPORT(slufter_vertices) const float* slufter_vertices()
+// The last vertices lie flat on the ground (water, then roads), to be drawn nudged towards the eye
+SLUFTER_EXPORT(slufter_flat_vertex_count) int slufter_flat_vertex_count()
+{
+    return (int) game().getScene().flatVertexCount();
+}
+
+// The first of the flat vertices are the ponds and ditches
+SLUFTER_EXPORT(slufter_water_vertex_count) int slufter_water_vertex_count()
+{
+    return (int) game().getScene().waterVertexCount();
+}
+
+// A vertex is 28 bytes: six floats, x, y, z and the colour of the surface r, g, b, then the way it faces as two
+// unsigned numbers of 16 bits, see Mesh::packNormal. No light is in the colours: the page lights the world
+SLUFTER_EXPORT(slufter_bytes_per_vertex) int slufter_bytes_per_vertex()
+{
+    return (int) Mesh::bytesPerVertex();
+}
+
+SLUFTER_EXPORT(slufter_vertices) const Vertex* slufter_vertices()
 {
     return game().getScene().getMesh().data();
 }
@@ -191,15 +206,24 @@ SLUFTER_EXPORT(slufter_eye) const float* slufter_eye()
     return a.m_eye;
 }
 
-// Three floats: the colour of the sky at the horizon, which distance fades to
-SLUFTER_EXPORT(slufter_horizon) const float* slufter_horizon()
+// Three floats: the unit vector the eyes look along
+SLUFTER_EXPORT(slufter_gaze) const float* slufter_gaze()
 {
     App& a = app();
-    const Color& horizon = game().getScene().getHorizon();
-    a.m_horizon[0] = horizon.r;
-    a.m_horizon[1] = horizon.g;
-    a.m_horizon[2] = horizon.b;
-    return a.m_horizon;
+    const Vec3 gaze = game().getWalker().gaze();
+    a.m_gaze[0] = (float) gaze.x;
+    a.m_gaze[1] = (float) gaze.y;
+    a.m_gaze[2] = (float) gaze.z;
+    return a.m_gaze;
+}
+
+// Two floats: the nearest and the furthest distance drawn [m]; the nearest grows with the altitude
+SLUFTER_EXPORT(slufter_clip) const float* slufter_clip()
+{
+    App& a = app();
+    a.m_clip[0] = (float) game().getScene().nearPlane(game().getWalker());
+    a.m_clip[1] = (float) game().getScene().getFar();
+    return a.m_clip;
 }
 
 // Six floats: the finest grid of the ground, its west, south, east and north in metres east and north of the
@@ -217,7 +241,7 @@ SLUFTER_EXPORT(slufter_tiles) const float* slufter_tiles()
     return a.m_tiles;
 }
 
-// Distance over which the land fades into the horizon [m]
+// Distance over which the land fades into the haze on a clear day [m]
 SLUFTER_EXPORT(slufter_fog_range) float slufter_fog_range()
 {
     return (float) game().getScene().getFogRange();

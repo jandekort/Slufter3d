@@ -47,21 +47,17 @@ namespace
 Scene::Scene()
     :
     m_mesh()
-    , m_skyVertexCount(0)
-    , m_flatVertexCount(0)
-    , m_treeVertexCount(0)
     , m_groundVertexCount(0)
+    , m_seaVertexCount(0)
+    , m_treeVertexCount(0)
+    , m_flatVertexCount(0)
+    , m_waterVertexCount(0)
     , m_fieldOfView(68.0 * pi / 180.0)
     , m_near(0.15)
     , m_nearPerHeight(0.03)
     , m_nearMax(6.0)
     , m_far(60000.0)
     , m_fogRange(7000.0)
-    , m_skyRadius(1500.0)
-    , m_skyRings(8)
-    , m_skySegments(24)
-    , m_zenith(0.13f, 0.36f, 0.80f)
-    , m_horizon(0.62f, 0.78f, 0.95f)
     , m_grass(0.25f, 0.44f, 0.19f)
     , m_marram(0.78f, 0.74f, 0.44f)
     , m_meadow(0.36f, 0.56f, 0.24f)
@@ -94,9 +90,6 @@ void Scene::build(const World& world)
     const Terrain& terrain = world.getTerrain();
     const WorldData& data = world.getData();
     m_mesh.clear();
-    addSky();
-    m_skyVertexCount = m_mesh.vertexCount();
-
     addGround(terrain);
     if (world.hasReception())
     {
@@ -116,6 +109,7 @@ void Scene::build(const World& world)
 
     const size_t before = m_mesh.vertexCount();
     addWater(terrain);
+    m_waterVertexCount = m_mesh.vertexCount() - before;
     addRoads(world);
     m_flatVertexCount = m_mesh.vertexCount() - before;
 }
@@ -131,11 +125,15 @@ double Scene::getFieldOfView() const
 }
 
 // High up the nearest things are far away, and a later near plane keeps distant ground sharp
+double Scene::nearPlane(const Walker& walker) const
+{
+    return std::min(m_nearMax, m_near + m_nearPerHeight * walker.getAltitude());
+}
+
 Mat4 Scene::viewProjection(const Walker& walker, double aspect) const
 {
     const Vec3 eye = walker.eye();
-    const double near = std::min(m_nearMax, m_near + m_nearPerHeight * walker.getAltitude());
-    return Mat4::perspective(m_fieldOfView, aspect, near, m_far)
+    return Mat4::perspective(m_fieldOfView, aspect, nearPlane(walker), m_far)
         * Mat4::lookAt(eye, eye + walker.gaze(), Vec3(0.0, 1.0, 0.0));
 }
 
@@ -169,37 +167,6 @@ double Scene::patches(double east, double north, double cell, unsigned seed) con
     return sum;
 }
 
-// A dome around the eye: pale at the horizon, deep blue overhead
-void Scene::addSky()
-{
-    const double lowest = -0.12; // a little below the horizon [rad]
-    auto at = [&](int ring, int segment)
-    {
-        const double t = (double) ring / (double) m_skyRings;
-        const double elevation = lowest + (0.5 * pi - lowest) * t*t; // rings crowd near the horizon
-        const double azimuth = 2.0 * pi * (double) segment / (double) m_skySegments;
-        return Vec3(std::cos(elevation) * std::sin(azimuth), std::sin(elevation), std::cos(elevation) * std::cos(azimuth))
-            * m_skyRadius;
-    };
-    auto tint = [&](int ring)
-    {
-        const double t = (double) ring / (double) m_skyRings;
-        return m_horizon.mixed(m_zenith, (float) std::sqrt(clamp(1.6 * t, 0.0, 1.0)));
-    };
-    for (int ring = 0; ring < m_skyRings; ++ring)
-    {
-        for (int segment = 0; segment < m_skySegments; ++segment)
-        {
-            const Vec3 a = at(ring, segment);
-            const Vec3 b = at(ring, segment + 1);
-            const Vec3 c = at(ring + 1, segment + 1);
-            const Vec3 d = at(ring + 1, segment);
-            m_mesh.addFlatTriangle(a, b, c, tint(ring), tint(ring), tint(ring + 1));
-            m_mesh.addFlatTriangle(a, c, d, tint(ring), tint(ring + 1), tint(ring + 1));
-        }
-    }
-}
-
 // The land of every grid first, so that the page can draw it apart, then the sea
 void Scene::addGround(const Terrain& terrain)
 {
@@ -208,13 +175,14 @@ void Scene::addGround(const Terrain& terrain)
     {
         addLevel(terrain.getLevel(k), k > 0 ? &terrain.getLevel(k - 1) : nullptr, sea);
     }
-    m_groundVertexCount = m_mesh.vertexCount() - m_skyVertexCount;
+    m_groundVertexCount = m_mesh.vertexCount();
     for (size_t k = 0; k + 3 < sea.size(); k += 4)
     {
         m_mesh.addFlatTriangle(sea[k], sea[k + 1], sea[k + 2], m_sea, m_sea, m_sea);
         m_mesh.addFlatTriangle(sea[k], sea[k + 2], sea[k + 3], m_sea, m_sea, m_sea);
     }
     addSeaAround(terrain.getLevel(terrain.levelCount() - 1));
+    m_seaVertexCount = m_mesh.vertexCount() - m_groundVertexCount;
 }
 
 // Starting from the tiles of the sea, over neighbouring tiles of low ground, as far as the beach reaches. Only
@@ -267,16 +235,16 @@ std::vector<int> Scene::stepsFromSea(const TerrainLevel& level) const
     return steps;
 }
 
-// Colour and light belong to the nodes, and the triangles blend them between their corners, so the ground shows
+// Colour and normal belong to the nodes, and the triangles blend them between their corners, so the ground shows
 // no tiles. The slope at a node comes from its neighbours on either side, at the edge of the grid from the one
 // inside. A node takes the beach from the land around it, and nodes amidst the sea are sand.
-std::vector<Color> Scene::nodeColors(const TerrainLevel& level, const std::vector<int>& steps) const
+std::vector<Scene::GroundNode> Scene::groundNodes(const TerrainLevel& level, const std::vector<int>& steps) const
 {
     const size_t nx = level.getNx();
     const size_t nz = level.getNz();
     const double cell = level.getCell();
-    std::vector<Color> colors;
-    colors.reserve(nx * nz);
+    std::vector<GroundNode> nodes;
+    nodes.reserve(nx * nz);
     for (size_t j = 0; j < nz; ++j)
     {
         for (size_t i = 0; i < nx; ++i)
@@ -302,10 +270,10 @@ std::vector<Color> Scene::nodeColors(const TerrainLevel& level, const std::vecto
             const double y = level.getSouth() + (double) j * cell;
             const Color color = groundColor(level.nodeHeight(i, j), std::hypot(alongEast, alongNorth),
                 land > 0 ? (double) beach / (double) land : 1.0, patches(x, y, cell, 1u), patches(x, y, cell, 2u));
-            colors.push_back(m_mesh.litGround(color, normalize(Vec3(-alongEast, 1.0, alongNorth))));
+            nodes.push_back({ color, normalize(Vec3(-alongEast, 1.0, alongNorth)) });
         }
     }
-    return colors;
+    return nodes;
 }
 
 // One grid, without the part that a finer grid covers. Tiles of the sea and of the beach that reach below the
@@ -316,14 +284,14 @@ void Scene::addLevel(const TerrainLevel& level, const TerrainLevel* finer, std::
     const double cell = level.getCell();
     const double seaLevel = 0.0;
     const std::vector<int> steps = stepsFromSea(level);
-    const std::vector<Color> colors = nodeColors(level, steps);
+    const std::vector<GroundNode> nodes = groundNodes(level, steps);
     auto node = [&](size_t i, size_t j)
     {
         return Vec3(level.getWest() + (double) i * cell, level.nodeHeight(i, j), -(level.getSouth() + (double) j * cell));
     };
-    auto color = [&](size_t i, size_t j)
+    auto at = [&](size_t i, size_t j) -> const GroundNode&
     {
-        return colors[j*level.getNx() + i];
+        return nodes[j*level.getNx() + i];
     };
     for (size_t j = 0; j + 1 < level.getNz(); ++j)
     {
@@ -366,8 +334,12 @@ void Scene::addLevel(const TerrainLevel& level, const TerrainLevel* finer, std::
             {
                 continue;   // drawn by the finer grid, or all of it under the sea
             }
-            m_mesh.addFlatTriangle(sw, se, ne, color(i, j), color(i + 1, j), color(i + 1, j + 1));
-            m_mesh.addFlatTriangle(sw, ne, nw, color(i, j), color(i + 1, j + 1), color(i, j + 1));
+            const GroundNode& a = at(i, j);
+            const GroundNode& b = at(i + 1, j);
+            const GroundNode& c = at(i + 1, j + 1);
+            const GroundNode& d = at(i, j + 1);
+            m_mesh.addSmoothTriangle(sw, se, ne, a.m_color, b.m_color, c.m_color, a.m_normal, b.m_normal, c.m_normal);
+            m_mesh.addSmoothTriangle(sw, ne, nw, a.m_color, c.m_color, d.m_color, a.m_normal, c.m_normal, d.m_normal);
         }
         endStrip(level.getNx() - 1);
     }
@@ -426,7 +398,8 @@ void Scene::addWater(const Terrain& terrain)
     }
 }
 
-// Every road triangle lies within one triangle of the ground, so lifting its corners lays it flat on it
+// Every road triangle lies within one triangle of the ground, so lifting its corners lays it flat on it. Its
+// corners face the way the ground does there, so that the light falls on a road as on the ground beside it.
 void Scene::addRoads(const World& world)
 {
     const WorldData& data = world.getData();
@@ -445,7 +418,8 @@ void Scene::addRoads(const World& world)
             {
                 return Vec3(east, terrain.height(east, north) + m_roadLift, -north);
             };
-        m_mesh.addFlatTriangle(place(t[0], t[1]), place(t[2], t[3]), place(t[4], t[5]), color, color, color);
+        m_mesh.addSmoothTriangle(place(t[0], t[1]), place(t[2], t[3]), place(t[4], t[5]), color, color, color,
+            terrain.normal(t[0], t[1]), terrain.normal(t[2], t[3]), terrain.normal(t[4], t[5]));
     }
 }
 

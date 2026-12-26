@@ -1,34 +1,55 @@
-// Slufter - flat shaded triangle soup, ready to upload as a vertex buffer
+// Slufter - triangle soup, ready to upload as a vertex buffer
 // Author: Jan de Kort
 // Created: 2026-11-15
 #include "Mesh.h"
 
 #include <algorithm>
+#include <cmath>
 
 Mesh::Mesh()
     :
     m_vertices()
-    , m_floatsPerVertex(6)
-    , m_light(normalize(Vec3(-0.45, 0.75, 0.50))) // sun in the south-west
-    , m_ambient(0.68)
-    , m_relief(3.0)
 {
 }
 
-void Mesh::addVertex(const Vec3& p, const Color& color)
+void Mesh::addVertex(const Vec3& p, const Color& color, const Vec3& normal)
 {
-    m_vertices.push_back((float) p.x);
-    m_vertices.push_back((float) p.y);
-    m_vertices.push_back((float) p.z);
-    m_vertices.push_back(color.r);
-    m_vertices.push_back(color.g);
-    m_vertices.push_back(color.b);
+    Vertex vertex;
+    vertex.x = (float) p.x;
+    vertex.y = (float) p.y;
+    vertex.z = (float) p.z;
+    vertex.r = color.r;
+    vertex.g = color.g;
+    vertex.b = color.b;
+    packNormal(normal, vertex.nu, vertex.nv);
+    m_vertices.push_back(vertex);
 }
 
-Color Mesh::shade(const Color& color, const Vec3& normal) const
+// The normal is laid on the octahedron |x| + |y| + |z| = 1 and seen from above: the upper half fills a diamond,
+// and the four corners of the lower half are folded outwards into the corners of the square around it
+void Mesh::packNormal(const Vec3& normal, std::uint16_t& nu, std::uint16_t& nv)
 {
-    const double diffuse = std::max(0.0, dot(normal, m_light));
-    return color.scaled((float) (m_ambient + (1.0 - m_ambient) * diffuse / m_light.y));
+    const double sum = std::fabs(normal.x) + std::fabs(normal.y) + std::fabs(normal.z);
+    double u = sum > 0.0 ? normal.x / sum : 0.0;
+    double v = sum > 0.0 ? normal.z / sum : 0.0;
+    if (sum > 0.0 && normal.y < 0.0)
+    {
+        const double foldedU = (1.0 - std::fabs(v)) * (u >= 0.0 ? 1.0 : -1.0);
+        const double foldedV = (1.0 - std::fabs(u)) * (v >= 0.0 ? 1.0 : -1.0);
+        u = foldedU;
+        v = foldedV;
+    }
+    nu = (std::uint16_t) std::lround(clamp(0.5 * u + 0.5, 0.0, 1.0) * 65535.0);
+    nv = (std::uint16_t) std::lround(clamp(0.5 * v + 0.5, 0.0, 1.0) * 65535.0);
+}
+
+Vec3 Mesh::normalOf(const Vertex& vertex)
+{
+    const double u = (double) vertex.nu / 65535.0 * 2.0 - 1.0;
+    const double v = (double) vertex.nv / 65535.0 * 2.0 - 1.0;
+    const double y = 1.0 - std::fabs(u) - std::fabs(v);
+    const double fold = std::max(-y, 0.0);
+    return normalize(Vec3(u + (u >= 0.0 ? -fold : fold), y, v + (v >= 0.0 ? -fold : fold)));
 }
 
 void Mesh::addTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& color, const Vec3& outward)
@@ -38,10 +59,9 @@ void Mesh::addTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color&
     {
         normal = -normal;
     }
-    const Color lit = shade(color, normal);
-    addVertex(a, lit);
-    addVertex(b, lit);
-    addVertex(c, lit);
+    addVertex(a, color, normal);
+    addVertex(b, color, normal);
+    addVertex(c, color, normal);
 }
 
 void Mesh::addQuad(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const Color& color, const Vec3& outward)
@@ -75,14 +95,16 @@ void Mesh::addBeam(const Vec3& from, const Vec3& to, double halfThickness, const
 
 void Mesh::addFlatTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& ca, const Color& cb, const Color& cc)
 {
-    addVertex(a, ca);
-    addVertex(b, cb);
-    addVertex(c, cc);
+    const Vec3 up(0.0, 1.0, 0.0);
+    addVertex(a, ca, up);
+    addVertex(b, cb, up);
+    addVertex(c, cc, up);
 }
 
-Color Mesh::litGround(const Color& color, const Vec3& normal) const
+void Mesh::addSmoothTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& ca, const Color& cb, const Color& cc,
+    const Vec3& na, const Vec3& nb, const Vec3& nc)
 {
-    const Vec3 up = normal.y < 0.0 ? -normal : normal;
-    const Vec3 steep = normalize(Vec3(m_relief * up.x, up.y, m_relief * up.z));
-    return shade(color, steep);
+    addVertex(a, ca, na);
+    addVertex(b, cb, nb);
+    addVertex(c, cc, nc);
 }

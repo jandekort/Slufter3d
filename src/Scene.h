@@ -15,10 +15,11 @@ class Walker;
 class World;
 
 // Class Scene
-// The world does not change, so its mesh is built once. The buffer holds the sky, then the land with
-// everything that stands on it, then the trees (so that the page can leave them out), then what lies flat on the land: roads and water. The sky is drawn
-// around the eye; the flat things are drawn last, nudged towards the eye, so that they never flicker
-// against the ground they lie on.
+// The world does not change within an era, so its mesh is built once for each. The buffer holds, in this order,
+// the land, the sea, everything that stands on the land, the trees, the ponds and ditches, and the roads, so
+// that the page can give each its own surface and leave the trees out. The mesh holds no light and no sky:
+// those are the page's. Water and roads lie flat on the land; the page nudges them towards the eye, so that
+// they never flicker against the ground they lie on.
 class Scene
 {
 public:
@@ -32,20 +33,21 @@ public:
 
     // Accessor
     const Mesh& getMesh() const { return m_mesh; }
-    size_t skyVertexCount() const { return m_skyVertexCount; }
-    size_t flatVertexCount() const { return m_flatVertexCount; }   // the last ones of the buffer
+    size_t groundVertexCount() const { return m_groundVertexCount; } // the first ones: the land, without the sea
+    size_t seaVertexCount() const { return m_seaVertexCount; }     // just after the land
     size_t treeVertexCount() const { return m_treeVertexCount; }   // just before the flat ones
-    size_t groundVertexCount() const { return m_groundVertexCount; } // just after the sky: the land, without the sea
+    size_t flatVertexCount() const { return m_flatVertexCount; }   // the last ones of the buffer: water, then roads
+    size_t waterVertexCount() const { return m_waterVertexCount; } // the first of the flat ones
     Mat4 viewProjection(const Walker& walker, double aspect) const;
+    double nearPlane(const Walker& walker) const;   // nearest distance drawn [m]
+    double getFar() const { return m_far; }         // furthest distance drawn [m]
     double getFieldOfView() const;      // from top to bottom of the picture [deg]
     // beach: share of sand that the sea brings, in [0, 1]; dry and light: the patch the ground lies in, in [-1, 1]
     Color groundColor(double height, double slope, double beach, double dry, double light) const;
-    const Color& getHorizon() const { return m_horizon; }
     double getFogRange() const { return m_fogRange; }
     double getTileContrast() const { return m_tileContrast; }
 
 private:
-    void addSky();
     void addGround(const Terrain& terrain);
     // The land of one grid; the sea over its low tiles goes into sea, four corners a strip
     void addLevel(const TerrainLevel& level, const TerrainLevel* finer, std::vector<Vec3>& sea);
@@ -56,8 +58,15 @@ private:
     // Steps from the sea to every tile of a grid over low ground: 0 on the sea, more on beach and salt marsh;
     // -1 where the sea does not reach
     std::vector<int> stepsFromSea(const TerrainLevel& level) const;
-    // The ground at every node of a grid, lit, rows from south to north
-    std::vector<Color> nodeColors(const TerrainLevel& level, const std::vector<int>& steps) const;
+    // Struct GroundNode: the ground at a node of a grid
+    struct GroundNode
+    {
+        Color m_color;
+        Vec3 m_normal;      // the way the ground faces
+    };
+
+    // The ground at every node of a grid, rows from south to north
+    std::vector<GroundNode> groundNodes(const TerrainLevel& level, const std::vector<int>& steps) const;
     // Gentle, irregular patches in [-1, 1], the same on every run; every seed gives other patches
     double patches(double east, double north, double cell, unsigned seed) const;
 
@@ -70,21 +79,17 @@ private:
     };
 
     Mesh m_mesh;
-    size_t m_skyVertexCount;
-    size_t m_flatVertexCount;
-    size_t m_treeVertexCount;
     size_t m_groundVertexCount;
+    size_t m_seaVertexCount;
+    size_t m_treeVertexCount;
+    size_t m_flatVertexCount;
+    size_t m_waterVertexCount;
     double m_fieldOfView;
     double m_near;          // nearest distance drawn, on the ground [m]
     double m_nearPerHeight; // and what it grows by per metre of altitude
     double m_nearMax;
     double m_far;
     double m_fogRange;      // distance over which the land fades into the horizon [m]
-    double m_skyRadius;
-    int m_skyRings;
-    int m_skySegments;
-    Color m_zenith;         // deep blue overhead, as in photo B449a
-    Color m_horizon;
     Color m_grass;          // low, sheltered ground
     Color m_marram;         // dune tops
     Color m_meadow;         // the polder

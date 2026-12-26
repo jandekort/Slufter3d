@@ -1,4 +1,4 @@
-// Slufter - flat shaded triangle soup, ready to upload as a vertex buffer
+// Slufter - triangle soup, ready to upload as a vertex buffer
 // Author: Jan de Kort
 // Created: 2026-11-15
 #pragma once
@@ -7,11 +7,26 @@
 #include "Math.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
+// Struct Vertex: a corner of a triangle, as the page reads it: 28 bytes
+struct Vertex
+{
+    float x = 0.0f;         // [m]
+    float y = 0.0f;
+    float z = 0.0f;
+    float r = 0.0f;         // the colour of the surface, without light
+    float g = 0.0f;
+    float b = 0.0f;
+    std::uint16_t nu = 0;   // the way the surface faces, folded into two numbers: see Mesh::packNormal
+    std::uint16_t nv = 0;
+};
+
 // Class Mesh
-// Vertex layout: x, y, z, r, g, b (six floats). Lighting is baked into the colour; the page blends the
-// colours of a triangle's corners across it.
+// A triangle is three vertices in a row. The mesh holds no light: the page lights it, with the sun and the sky,
+// and blends colour and normal of a triangle's corners across it. A world is millions of vertices, so a vertex
+// is kept small: its normal takes four bytes instead of twelve.
 class Mesh
 {
 public:
@@ -19,31 +34,31 @@ public:
 
     // Mutator
     void clear() { m_vertices.clear(); }
-    // The face is lit on the side that outward points to
+    // The face looks the way outward points to
     void addTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& color, const Vec3& outward);
     void addQuad(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const Color& color, const Vec3& outward);
     void addBox(const Vec3& center, const Vec3& axisX, const Vec3& axisY, const Vec3& axisZ,
         const Vec3& halfSize, const Color& color);
     // A square bar from one end to the other
     void addBeam(const Vec3& from, const Vec3& to, double halfThickness, const Color& color);
-    // The colours as given, one per corner: for the sky, for surfaces that must keep their colour, and for
-    // the ground, lit beforehand with litGround()
+    // A colour per corner, and lit as if level whatever its slope: water, and paving whose slight slopes must
+    // not show
     void addFlatTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& ca, const Color& cb, const Color& cc);
+    // A colour and a normal per corner: a piece of a curved surface, such as the ground
+    void addSmoothTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& ca, const Color& cb, const Color& cc,
+        const Vec3& na, const Vec3& nb, const Vec3& nc);
 
     // Accessor
-    // The ground lit with its slope exaggerated, so that gentle relief shows
-    Color litGround(const Color& color, const Vec3& normal) const;
-    const float* data() const { return m_vertices.data(); }
-    size_t vertexCount() const { return m_vertices.size() / m_floatsPerVertex; }
-    size_t floatCount() const { return m_vertices.size(); }
+    const Vertex* data() const { return m_vertices.data(); }
+    size_t vertexCount() const { return m_vertices.size(); }
+    static size_t bytesPerVertex() { return sizeof(Vertex); }
+    // A unit normal as two numbers of 16 bits: the sphere folded onto a square (an octahedral map), exact to
+    // about 0.00005. The page unfolds it the same way.
+    static void packNormal(const Vec3& normal, std::uint16_t& nu, std::uint16_t& nv);
+    static Vec3 normalOf(const Vertex& vertex);
 
 private:
-    void addVertex(const Vec3& p, const Color& color);
-    Color shade(const Color& color, const Vec3& normal) const;
+    void addVertex(const Vec3& p, const Color& color, const Vec3& normal);
 
-    std::vector<float> m_vertices;
-    size_t m_floatsPerVertex;
-    Vec3 m_light;        // direction towards the sun
-    double m_ambient;    // light on faces turned away from the sun
-    double m_relief;     // factor on the slope of the ground when it is lit
+    std::vector<Vertex> m_vertices;
 };

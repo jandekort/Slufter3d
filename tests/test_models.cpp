@@ -5,6 +5,9 @@
 // tests/golden/ holds, for every model on two sites, what the first application (Slufter, src/HouseModel.cpp)
 // produced: its triangles as written to the vertex buffer (<id>.f32: x, y, z, r, g, b as 32-bit floats),
 // and in models.txt the site, the footprint, the height of the ridge and where its walls are.
+// The first application baked its light into the colours; the mesh of today holds the colour of the surface
+// and the way it faces. The test lights the mesh as the first application did, and so compares corners,
+// colours and normals with the golden files in one go.
 #include "Ground.h"
 #include "Mesh.h"
 #include "Models.h"
@@ -51,6 +54,24 @@ namespace
     private:
         double m_level; // of the floor of the site [m]
     };
+
+    // The vertex buffer of the first application: x, y, z and the colour with its light baked in, the sun in the
+    // south-west, faces turned away from it at 0.68 of their colour
+    std::vector<float> bakedAsBefore(const Mesh& mesh)
+    {
+        const Vec3 light = normalize(Vec3(-0.45, 0.75, 0.50));
+        const double ambient = 0.68;
+        std::vector<float> baked;
+        baked.reserve(6 * mesh.vertexCount());
+        for (size_t k = 0; k < mesh.vertexCount(); ++k)
+        {
+            const Vertex& v = mesh.data()[k];
+            const double diffuse = std::max(0.0, dot(Mesh::normalOf(v), light));
+            const float lit = (float) (ambient + (1.0 - ambient) * diffuse / light.y);
+            baked.insert(baked.end(), { v.x, v.y, v.z, v.r*lit, v.g*lit, v.b*lit });
+        }
+        return baked;
+    }
 
     std::vector<float> readFloats(const std::string& path)
     {
@@ -124,16 +145,17 @@ int main(int argc, char** argv)
         Mesh mesh;
         model->build(mesh, site);
         const std::vector<float> golden = readFloats(dir + "/" + id + ".f32");
-        const bool sameCount = mesh.vertexCount() == vertices && mesh.floatCount() == golden.size();
+        const std::vector<float> baked = bakedAsBefore(mesh);
+        const bool sameCount = mesh.vertexCount() == vertices && baked.size() == golden.size();
         check(sameCount, id + ": " + std::to_string(vertices / 3) + " triangles");
         if (sameCount)
         {
             double worst = 0.0;
             for (size_t k = 0; k < golden.size(); ++k)
             {
-                worst = std::max(worst, std::fabs((double) mesh.data()[k] - (double) golden[k]));
+                worst = std::max(worst, std::fabs((double) baked[k] - (double) golden[k]));
             }
-            check(worst <= tolerance, id + ": every vertex and colour as in the first application");
+            check(worst <= tolerance, id + ": every vertex, colour and normal as in the first application");
         }
     }
 

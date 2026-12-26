@@ -12,7 +12,7 @@
     body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
            -webkit-tap-highlight-color: transparent; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-    .hud { position: absolute; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); pointer-events: none; font-size: 15px; line-height: 1.45; }
+    .hud { position: absolute; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.6); pointer-events: none; font-size: 15px; line-height: 1.45; }
     #where { left: 16px; top: 14px; }
     #where b { font-size: 24px; }
     #house { right: 16px; top: 14px; text-align: right; }
@@ -95,7 +95,7 @@
     </div>
 </div>
 <div id="help" class="hud">W / S / A / D or arrows: walk, turn &nbsp; Q / E: step sideways &nbsp; drag: look around &nbsp; wheel or Space / C: up, down &nbsp; L: land &nbsp; T / G: trees, tiles on, off &nbsp; Z: lens &nbsp; F: weather &nbsp; 1 / 2: slow, fast &nbsp; R: back to the tower</div>
-<div id="credit" class="hud">Heights: AHN, Rijkswaterstaat (CC0) &middot; Roads: BGT, Kadaster (CC BY 4.0) &middot; Old park: Topotijdreis, Kadaster</div>
+<div id="credit" class="hud">Heights: AHN, Rijkswaterstaat (CC0) &middot; Roads: BGT, Kadaster (CC BY 4.0) &middot; Old park: Topotijdreis, Kadaster &middot; Drawn with three.js (MIT)</div>
 <div id="padLeft" class="pad">
     <button data-key="left">&#9664;</button>
     <button data-key="right">&#9654;</button>
@@ -104,6 +104,10 @@
     <button data-key="back">&#9660;</button>
     <button data-key="ahead">&#9650;</button>
 </div>
-<script src="slufter.js"></script>
+<!-- three.js draws the picture; it is served from here, so the page needs no other site -->
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script type="module" src="slufter.js"></script>
 </body>
 </html>

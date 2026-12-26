@@ -42,16 +42,15 @@ namespace
         return controls;
     }
 
-    // Colour of the first triangle after the sky that lies over a point, blended from its corners as the page
-    // does: the ground there, as it is lit
+    // Colour of the first triangle that lies over a point, blended from its corners as the page does: the
+    // ground there, before the light falls on it
     Color groundColourAt(const Scene& scene, double east, double north)
     {
         const Mesh& mesh = scene.getMesh();
-        const float* v = mesh.data();
-        for (size_t t = scene.skyVertexCount() / 3; t < mesh.vertexCount() / 3; ++t)
+        for (size_t t = 0; t < mesh.vertexCount() / 3; ++t)
         {
-            const float* p = v + 18 * t;
-            const double ax = p[0], an = -p[2], bx = p[6], bn = -p[8], cx = p[12], cn = -p[14];
+            const Vertex* p = mesh.data() + 3 * t;
+            const double ax = p[0].x, an = -p[0].z, bx = p[1].x, bn = -p[1].z, cx = p[2].x, cn = -p[2].z;
             const double d = (bn - cn) * (ax - cx) + (cx - bx) * (an - cn);
             if (std::fabs(d) < 1.0e-12)
             {
@@ -62,8 +61,8 @@ namespace
             if (wa >= 0.0 && wb >= 0.0 && wa + wb <= 1.0)
             {
                 const double wc = 1.0 - wa - wb;
-                return Color((float) (wa * p[3] + wb * p[9] + wc * p[15]), (float) (wa * p[4] + wb * p[10] + wc * p[16]),
-                    (float) (wa * p[5] + wb * p[11] + wc * p[17]));
+                return Color((float) (wa * p[0].r + wb * p[1].r + wc * p[2].r), (float) (wa * p[0].g + wb * p[1].g + wc * p[2].g),
+                    (float) (wa * p[0].b + wb * p[1].b + wc * p[2].b));
             }
         }
         return Color(0.0f, 0.0f, 0.0f);
@@ -448,41 +447,74 @@ int main(int argc, char** argv)
     { // The picture
         const Scene& scene = game.getScene();
         const Mesh& mesh = scene.getMesh();
-        const float* v = mesh.data();
+        const Vertex* v = mesh.data();
         check(mesh.vertexCount() > 500000, "the mesh holds the world: " + std::to_string(mesh.vertexCount()) + " vertices");
-        check(scene.skyVertexCount() > 0 && scene.flatVertexCount() > 0
-            && scene.skyVertexCount() + scene.flatVertexCount() < mesh.vertexCount(), "sky first, roads and water last");
-        check(std::all_of(v, v + mesh.floatCount(), [](float x) { return std::isfinite(x); }), "all vertices are finite");
+        check(Mesh::bytesPerVertex() == 28, "a vertex is a corner, a colour and a normal in 28 bytes");
+        check(scene.flatVertexCount() > 0 && scene.waterVertexCount() > 0 && scene.waterVertexCount() % 3 == 0
+            && scene.waterVertexCount() < scene.flatVertexCount() && scene.flatVertexCount() < mesh.vertexCount(),
+            "water and roads last, the water first");
+        check(std::all_of(v, v + mesh.vertexCount(), [](const Vertex& p)
+            {
+                return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)
+                    && std::isfinite(p.r) && std::isfinite(p.g) && std::isfinite(p.b);
+            }), "all vertices are finite");
+        { // The mesh holds no light: every corner says which way its surface faces
+            double worst = 0.0;
+            for (const Vec3& n : { Vec3(0.0, 1.0, 0.0), Vec3(0.0, -1.0, 0.0), Vec3(1.0, 0.0, 0.0), Vec3(0.0, 0.0, -1.0),
+                normalize(Vec3(-0.3, 0.9, 0.2)), normalize(Vec3(0.5, -0.4, -0.7)), normalize(Vec3(-0.6, -0.01, 0.8)) })
+            {
+                Vertex packed;
+                Mesh::packNormal(n, packed.nu, packed.nv);
+                worst = std::max(worst, length(Mesh::normalOf(packed) - n));
+            }
+            check(worst < 1.0e-4, "a normal comes back out of its four bytes, at most " + std::to_string(worst) + " off");
+            bool up = true;
+            for (size_t k = 0; k < scene.groundVertexCount() + scene.seaVertexCount(); ++k)
+            {
+                up = up && Mesh::normalOf(v[k]).y > 0.0;
+            }
+            for (size_t k = mesh.vertexCount() - scene.flatVertexCount(); k < mesh.vertexCount(); ++k)
+            {
+                up = up && Mesh::normalOf(v[k]).y > 0.0;
+            }
+            check(up, "land, sea, water and roads face upwards");
+        }
         const size_t trees = world.getData().m_trees.size();
         check(trees > 1000, "the trees of the AHN are in the world: " + std::to_string(trees));
         check(scene.treeVertexCount() >= 54 * trees && scene.treeVertexCount() % 3 == 0
-            && scene.skyVertexCount() + scene.treeVertexCount() + scene.flatVertexCount() < mesh.vertexCount(),
-            "the trees are drawn, just before the roads and the water: " + std::to_string(scene.treeVertexCount())
+            && scene.groundVertexCount() + scene.seaVertexCount() + scene.treeVertexCount() + scene.flatVertexCount()
+                < mesh.vertexCount(),
+            "the trees are drawn, just before the water and the roads: " + std::to_string(scene.treeVertexCount())
             + " vertices");
-        { // The land comes right after the sky and holds no sea, which follows it
-            const size_t from = scene.skyVertexCount();
-            const size_t to = from + scene.groundVertexCount();
-            const auto colour = [&](size_t k) { return Color(v[6*k + 3], v[6*k + 4], v[6*k + 5]); };
+        { // The land comes first and holds no sea, which follows it
+            const size_t to = scene.groundVertexCount();
+            const size_t seaEnd = to + scene.seaVertexCount();
+            const auto colour = [&](size_t k) { return Color(v[k].r, v[k].g, v[k].b); };
             const Color sea = colour(to);
             bool seaInLand = false;
-            for (size_t k = from; k < to; ++k)
+            for (size_t k = 0; k < to; ++k)
             {
                 const Color c = colour(k);
                 seaInLand = seaInLand || (c.r == sea.r && c.g == sea.g && c.b == sea.b);
             }
-            check(scene.groundVertexCount() > 100000 && scene.groundVertexCount() % 3 == 0
-                && to + scene.treeVertexCount() + scene.flatVertexCount() < mesh.vertexCount() && !seaInLand
-                && v[6*to + 1] == 0.0f && v[6*(to + 1) + 1] == 0.0f && v[6*(to + 2) + 1] == 0.0f,
-                "the land right after the sky, the sea after it: " + std::to_string(scene.groundVertexCount()) + " vertices");
+            bool seaIsSea = scene.seaVertexCount() > 0 && scene.seaVertexCount() % 3 == 0;
+            for (size_t k = to; k < seaEnd; ++k)
+            {
+                const Color c = colour(k);
+                seaIsSea = seaIsSea && v[k].y == 0.0f && c.r == sea.r && c.g == sea.g && c.b == sea.b;
+            }
+            check(scene.groundVertexCount() > 100000 && scene.groundVertexCount() % 3 == 0 && !seaInLand,
+                "the land first, without sea: " + std::to_string(scene.groundVertexCount()) + " vertices");
+            check(seaIsSea, "the sea after it, level at 0 m NAP: " + std::to_string(scene.seaVertexCount()) + " vertices");
             check(scene.getTileContrast() > 0.0 && scene.getTileContrast() < 0.1, "the page draws faint tiles on the land");
         }
         // The lighthouse stands on its dune, its top near 54 m NAP
         double top = 0.0;
-        for (size_t k = scene.skyVertexCount(); k < mesh.vertexCount(); ++k)
+        for (size_t k = 0; k < mesh.vertexCount(); ++k)
         {
-            if (std::hypot(v[6*k] - data.m_lighthouseEast, -v[6*k + 2] - data.m_lighthouseNorth) < 10.0)
+            if (std::hypot(v[k].x - data.m_lighthouseEast, -v[k].z - data.m_lighthouseNorth) < 10.0)
             {
-                top = std::max(top, (double) v[6*k + 1]);
+                top = std::max(top, (double) v[k].y);
             }
         }
         check(top > 50.0 && top < 60.0, "the lighthouse reaches " + std::to_string(top) + " m NAP");
@@ -505,6 +537,8 @@ int main(int argc, char** argv)
         check(jump < 0.01, "the ground runs on across the edges of the tiles, at most " + std::to_string(jump) + " apart");
         const Mat4 matrix = scene.viewProjection(game.getWalker(), 1.6);
         check(std::all_of(matrix.m, matrix.m + 16, [](float x) { return std::isfinite(x); }), "the view is finite");
+        check(scene.nearPlane(game.getWalker()) > 0.0 && scene.nearPlane(game.getWalker()) < 10.0 && scene.getFar() > 10000.0,
+            "the picture reaches from close by to the horizon");
         const std::string hud = game.hudString();
         check(std::count(hud.begin(), hud.end(), '|') == 10, "the HUD has eleven fields: " + hud);
     }
