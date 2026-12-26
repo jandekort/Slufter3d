@@ -37,6 +37,13 @@ import { Sky } from "three/addons/objects/Sky.js";
     // blade at its foot [m], more further away so that it stays about a pixel wide
     const GRASS = PHONE ? { side: 60, spacing: 0.6, blades: 8, height: [0.35, 0.85], width: 0.028 }
         : { side: 104, spacing: 0.45, blades: 11, height: [0.35, 0.85], width: 0.022 };
+    // Photographs of sand and of dry grass from close by lie over the aerial photograph near the visitor: sand
+    // where the aerial photograph is light (bare sand, shells, paving), grass where it is darker. They only
+    // make its colours lighter and darker. strength: how much of that is taken over; again: each is laid a
+    // second time, turned and this many times larger, so that it shows less that it repeats; sand: the ground
+    // is all grass where the aerial photograph is darker than the first of these, all sand where it is lighter
+    // than the second (as light, 0 to 1)
+    const TEXTURE = { strength: 0.85, again: 3.7, sand: [0.40, 0.60] };
     const DETAIL = { sizes: [3.0, 17.0], strength: 0.5, fade: [12.0, 80.0] };
     // The shadows of the sun lie in a square around the visitor, drawn on a map of mapSize pixels a side. reach:
     // half the side of the square on the ground [m]; it doubles as often as needed to hold perAltitude metres
@@ -418,6 +425,11 @@ import { Sky } from "three/addons/objects/Sky.js";
         uPhoto0: { value: null }, uPhoto1: { value: null }, uPhoto2: { value: null },
         uPhotoOn: { value: new THREE.Vector3(0.0, 0.0, 0.0) },   // of each photograph: 1->shown
         uPhotoGain: { value: new THREE.Vector3(PHOTO_GAIN, PHOTO_GAIN, PHOTO_GAIN) },
+        uSand: { value: null }, uGrassy: { value: null },
+        uTextureOn: { value: new THREE.Vector2(0.0, 0.0) },       // sand and grass: 0->not there or not shown
+        uSandFrom: { value: new THREE.Vector2(TEXTURE.sand[0], TEXTURE.sand[1]) },
+        uTextureSize: { value: new THREE.Vector2(2.0, 2.0) },     // of the sand and of the grass [m]
+        uTextureAgain: { value: TEXTURE.again },
         uDetail: { value: null }, uDetailOn: { value: 0.0 },
         uDetailSizes: { value: new THREE.Vector2(DETAIL.sizes[0], DETAIL.sizes[1]) },
         uDetailFade: { value: new THREE.Vector2(DETAIL.fade[0], DETAIL.fade[1]) } };
@@ -451,6 +463,12 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "uniform sampler2D uPhoto0; uniform sampler2D uPhoto1; uniform sampler2D uPhoto2;" +
                     "uniform vec3 uPhotoOn; uniform vec3 uPhotoGain; varying float vAway;" +
                     "uniform sampler2D uDetail; uniform float uDetailOn; uniform vec2 uDetailSizes; uniform vec2 uDetailFade;" +
+                    "uniform sampler2D uSand; uniform sampler2D uGrassy; uniform vec2 uTextureOn; uniform vec2 uSandFrom;" +
+                    "uniform vec2 uTextureSize; uniform float uTextureAgain;" +
+                    // A texture twice: as large as it was photographed, and turned and larger
+                    "vec3 closeBy(sampler2D picture, float size, vec2 turned) {" +
+                    "    return 2.0 * texture2D(picture, vPlace / size).rgb * (0.5 + texture2D(picture, turned / (uTextureAgain * size)).rgb);" +
+                    "}" +
                     // Where a spot lies in a picture over the ground: 0 to 1 from west to east and south to north
                     "vec2 coverAt(vec4 area) { return (vPlace - area.xy) / (area.zw - area.xy); }" +
                     // 1 within a picture, easing to 0 over the last hundredth at its edges
@@ -470,13 +488,21 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto2, at).rgb, uPhotoOn.z * covered(at)); }" +
                     "if (uPhotoOn.y > 0.0) { vec2 at = coverAt(uCoverArea[1]);" +
                     "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto1, at).rgb, uPhotoOn.y * covered(at)); }" +
+                    "float light = 0.0;" +      // of the photograph of the park here, 0 where it does not lie
                     "if (uPhotoOn.x > 0.0) { vec2 at = coverAt(uCoverArea[0]);" +
-                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto0, at).rgb, uPhotoOn.x * covered(at)); }" +
-                    // Grain close by, at two sizes, the second turned so that the two never line up
-                    "if (uDetailOn > 0.0) {" +
+                    "    vec3 photo = texture2D(uPhoto0, at).rgb;" +
+                    "    light = dot(photo, vec3(0.2126, 0.7152, 0.0722)) * covered(at);" +
+                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * photo, uPhotoOn.x * covered(at)); }" +
+                    // Close by: a photograph of sand or of grass, whichever the ground is there, and where there
+                    // is none of its kind, grain at two sizes, the second turned so that the two never line up
+                    "{" +
                     "    vec2 turned = vec2(0.80 * vPlace.x - 0.60 * vPlace.y, 0.60 * vPlace.x + 0.80 * vPlace.y);" +
                     "    float grain = 0.6 * texture2D(uDetail, vPlace / uDetailSizes.x).r + 0.4 * texture2D(uDetail, turned / uDetailSizes.y).r - 0.5;" +
-                    "    diffuseColor.rgb *= 1.0 + 2.0 * uDetailOn * grain * (1.0 - smoothstep(uDetailFade.x, uDetailFade.y, vAway));" +
+                    "    vec3 plain = vec3(1.0 + 2.0 * uDetailOn * grain);" +
+                    "    float grown = 1.0 - smoothstep(uSandFrom.x, uSandFrom.y, light);" +
+                    "    vec3 sand = mix(plain, closeBy(uSand, uTextureSize.x, turned), uTextureOn.x);" +
+                    "    vec3 grassy = mix(plain, closeBy(uGrassy, uTextureSize.y, turned), uTextureOn.y);" +
+                    "    diffuseColor.rgb *= mix(vec3(1.0), mix(sand, grassy, grown), 1.0 - smoothstep(uDetailFade.x, uDetailFade.y, vAway));" +
                     "}" +
                     "if (vTileContrast > 0.0) { diffuseColor.rgb *= pow(1.0 - vTileContrast * (2.0 * oddTile(vTile) - 1.0), 2.2); }" : ""))
                 // The way the ground faces comes from the relief, where there is one: finer than the grid
@@ -729,11 +755,14 @@ import { Sky } from "three/addons/objects/Sky.js";
     // The pictures over the ground come in after the first picture of the world; without them the ground is
     // lit by the normals of its grid and keeps its drawn colours. The photograph is of today, so the park of
     // other years is drawn without it.
-    const photos = { arrived: [false, false, false], today: true, year: null };
+    const photos = { arrived: [false, false, false], today: true, year: null, sand: false, grassy: false };
     function showPhotos() {
         const shown = photos.today && showAerial;
         cover.uPhotoOn.value.set(shown && photos.arrived[0] ? 1.0 : 0.0, shown && photos.arrived[1] ? 1.0 : 0.0,
             shown && photos.arrived[2] ? 1.0 : 0.0);
+        // The textures belong to the photograph: they lie where it lies, each on its own kind of ground
+        const close = shown && photos.arrived[0];
+        cover.uTextureOn.value.set(close && photos.sand ? TEXTURE.strength : 0.0, close && photos.grassy ? TEXTURE.strength : 0.0);
     }
     function coverGround(ground) {
         const picture = function (file, isColour, arrived) {
@@ -743,6 +772,23 @@ import { Sky } from "three/addons/objects/Sky.js";
                 arrived(texture);
             });
         };
+        // The textures of sand and grass from close by
+        [["sand", "uSand", 0], ["grass", "uGrassy", 1]].forEach(function (kind) {
+            const texture = (ground.textures || {})[kind[0]];
+            if (texture) {
+                picture(texture.file, false, function (arrived) {
+                    arrived.wrapS = THREE.RepeatWrapping;
+                    arrived.wrapT = THREE.RepeatWrapping;
+                    cover[kind[1]].value = arrived;
+                    photos[kind[0] === "sand" ? "sand" : "grassy"] = true;
+                });
+                cover.uTextureSize.value.setComponent(kind[2], texture.size_m);
+                if (!photos.texturesNamed) {
+                    photos.texturesNamed = true;
+                    document.getElementById("credit").insertAdjacentHTML("beforeend", " &middot; Textures: Poly Haven (CC0)");
+                }
+            }
+        });
         ground.covers.slice(0, COVERS).forEach(function (entry, index) {
             cover.uCoverArea.value[index].set(entry.area[0], entry.area[1], entry.area[2], entry.area[3]);
             if (ground.detail && index === 0) {

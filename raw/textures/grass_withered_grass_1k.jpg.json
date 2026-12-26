@@ -1,0 +1,66 @@
+{
+  "file": "grass_withered_grass_1k.jpg",
+  "kind": "grass",
+  "why": "Rough, dry grass seen from above: the ground between the tufts of marram.",
+  "slug": "withered_grass",
+  "page": "https://polyhaven.com/a/withered_grass",
+  "source": {
+    "library": "Poly Haven, https://polyhaven.com",
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "map": "Diffuse",
+  "resolution": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/withered_grass/withered_grass_diff_1k.jpg",
+  "fetched": "2026-12-26T23:01:18Z",
+  "poly_haven_says": {
+    "name": "Withered Grass",
+    "categories": [
+      "natural",
+      "outdoor",
+      "floor"
+    ],
+    "type": 1,
+    "tags": [
+      "old",
+      "weathered",
+      "grass",
+      "dead grass",
+      "discolored",
+      "driedup",
+      "dry"
+    ],
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "info": null,
+    "dimensions": [
+      1999.9996423721313,
+      1999.9996423721313
+    ],
+    "date_published": 1694044800,
+    "staging": null,
+    "max_resolution": [
+      8192,
+      8192
+    ],
+    "files_hash": "eb88811d5af353e86750f73f412bf5aea3f7c8ab",
+    "description": "Free 8K texture of withered grass: brittle, fibrous, sun-bleached blades in muted brown and tan with scattered debris and compacted earth tones.",
+    "attributes": {
+      "surface_use": "ground",
+      "condition": [
+        "weathered"
+      ],
+      "origin": "natural",
+      "setting": "outdoor"
+    },
+    "category_id": "e9516d71-1efd-51d6-b3c4-ce945ee92604",
+    "category": "Ground & Terrain/Grass & Vegetation/Dry & Sparse Grass",
+    "img_version": "9de71eae",
+    "download_count": 9515,
+    "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/withered_grass.png?width=256&height=256&format=webp&v=9de71eae"
+  },
+  "bytes": 1138384,
+  "md5": "a6e00946839a9ab1975457ae4a39823b",
+  "sha256": "8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee"
+}

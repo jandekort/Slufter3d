@@ -24,8 +24,12 @@
                        vertical-align: -0.12em; border: 0.16em solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff;
                        border-radius: 50%; animation: turn 0.9s linear infinite; }
     @keyframes turn { to { transform: rotate(360deg); } }
-    #help { left: 0; right: 0; bottom: 26px; text-align: center; font-size: 13px; opacity: 0.9; }
-    #credit { left: 0; right: 0; bottom: 6px; font-size: 11px; opacity: 0.8; text-align: center; }
+    /* Help and credits stand one above the other at the bottom, however many lines each takes */
+    #foot { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; flex-direction: column; gap: 4px;
+            padding: 0 12px; pointer-events: none; }
+    #foot .hud { position: static; text-align: center; }
+    #help { font-size: 13px; opacity: 0.9; }
+    #credit { font-size: 11px; opacity: 0.8; }
     #credit a { color: inherit; pointer-events: auto; }
     #panel { position: absolute; left: 16px; top: 112px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
     #panel .row { display: flex; gap: 0; }
@@ -55,7 +59,8 @@
                   touch-action: none; user-select: none; -webkit-user-select: none; }
     #padLeft { left: 4%; }
     #padRight { right: 4%; }
-    @media (pointer: coarse) { .pad { display: flex; } #help { display: none; } #credit { bottom: 6px; }
+    @media (pointer: coarse) { .pad { display: flex; bottom: max(5%, 62px); } #help { display: none; }
+                               #credit { font-size: 9.5px; }   /* the credits stay under the round buttons */
                                /* buttons about 40 px high for a finger; 16 px text keeps iOS from zooming
                                   into the house number field */
                                #panel { font-size: 16px; }
@@ -101,8 +106,10 @@
         </div>
     </div>
 </div>
+<div id="foot">
 <div id="help" class="hud">W / S / A / D or arrows: walk, turn &nbsp; Q / E: step sideways &nbsp; drag: look around &nbsp; wheel or Space / C: up, down &nbsp; L: land &nbsp; T / G / P: trees, tiles, aerial photo on, off &nbsp; Z: lens &nbsp; F: weather &nbsp; 1 / 2: slow, fast &nbsp; R: back to the tower</div>
 <div id="credit" class="hud">Heights: AHN, Rijkswaterstaat (CC0) &middot; Roads: BGT, Kadaster (CC BY 4.0) &middot; Old park: Topotijdreis, Kadaster &middot; Drawn with three.js (MIT)</div>
+</div>
 <div id="padLeft" class="pad">
     <button data-key="left">&#9664;</button>
     <button data-key="right">&#9654;</button>

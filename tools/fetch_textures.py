@@ -51,14 +51,16 @@ SOURCE = {
     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
 }
 
-# The kinds of ground. slug: the texture to take, None->the first of the library that has all of the tags
-# "all" and the most of the tags "some"
+# The kinds of ground. slug: the texture to take. --list shows the others of the library that have all of the
+# tags "all", those with the most of the tags "some" first; what people made (paving, walls) is left out.
+# withered_grass: brittle, sun-bleached blades in brown and tan, as the dunes are early in spring.
 KINDS = {
     "sand": {"slug": "sand_03", "all": ["sand"], "some": ["beach", "fine", "dune", "coast"],
              "why": "Bare, fine sand: the paths and blowouts of the dunes, and the beach."},
-    "grass": {"slug": None, "all": ["grass"], "some": ["dry", "dead", "wild", "field", "meadow", "yellow"],
+    "grass": {"slug": "withered_grass", "all": ["grass"], "some": ["dry", "dead grass", "dry grass", "weathered"],
               "why": "Rough, dry grass seen from above: the ground between the tufts of marram."},
 }
+MAN_MADE = "man made"    # a category of Poly Haven: no ground of the dunes
 
 
 # ---------------------------------------------------------------- requests
@@ -108,7 +110,7 @@ def candidates(textures, kind):
     found = []
     for slug, entry in textures.items():
         have = words(entry)
-        if all(word in have for word in wanted["all"]):
+        if all(word in have for word in wanted["all"]) and MAN_MADE not in have:
             found.append((sum(1 for word in wanted["some"] if word in have), slug))
     return sorted(found, key=lambda item: (-item[0], item[1]))
 

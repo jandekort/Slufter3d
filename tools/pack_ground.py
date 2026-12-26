@@ -18,6 +18,8 @@
 # docs/data/ground_grass.png says where on the ground of the park the page may stand tufts of grass: on the
 # dunes and in the yards of the BGT, not on roads, paving, water or mown grass, not by the houses, and thinner
 # where the photograph shows bare sand.
+# docs/data/ground_texture_sand.jpg and ground_texture_grass.jpg are photographs of sand and of dry grass from
+# close by (raw/textures/, fetched by tools/fetch_textures.py), made even so that they only add fine detail.
 # docs/data/ground_detail.png is grain for the ground close by, made here from random numbers.
 # docs/data/ground.json says what there is and where it lies; the page reads that first.
 #
@@ -50,6 +52,10 @@ PHOTO_SIDES = {"photo": 4096, "photo_small": 2048}  # longest side [pixels]: wha
 PHOTOS = {"park": "park_rgb_25cm", "tip": "tip_rgb_1m", "horizon": "horizon_rgb_4m"}    # the file for each grid
 DETAIL_SIDE = 512        # of ground_detail.png [pixels]
 DETAIL_GRAINS = [(1.2, 0.5), (3.0, 0.3), (9.0, 0.2)]   # its grain: size [pixels] and share, fine to coarse
+TEXTURES = os.path.join(ROOT, "raw", "textures")
+TEXTURE_KINDS = ("sand", "grass")   # the kinds of ground of tools/fetch_textures.py
+TEXTURE_EVEN = 0.12      # a texture is made even over this part of its side: no patch of it lighter than another
+TEXTURE_QUALITY = 90
 HOUSES = os.path.join(ROOT, "data", "houses.json")
 # Where the rough grass of the dunes grows, for ground_grass.png. On the BGT: 1 on these kinds of ground with
 # vegetation and on yards, 0 on everything else: roads, verges, paving, water, mown grass, fields
@@ -167,6 +173,41 @@ def makeGrass(level):
     return {"file": "ground_grass.png", "cell_m": cell}
 
 
+def makeTextures():
+    """The photographs of sand and grass from close by (raw/textures/), made ready to lie over the aerial
+    photograph. The aerial photograph gives the ground its colour; a texture only adds what is finer than its
+    pixels. So every texture is divided by its own blurred self: what is left is 1 on average everywhere, with
+    the grains and blades lighter and darker around it, and is saved at half that, 0.5 being 'no change'. Made
+    even like this, a texture also shows less that it repeats. Ground that people made, such as paving, is not
+    taken."""
+    made = {}
+    for kind in TEXTURE_KINDS:
+        records = sorted(name for name in os.listdir(TEXTURES) if name.startswith(kind + "_") and name.endswith(".json")) \
+            if os.path.isdir(TEXTURES) else []
+        if not records:
+            print("%-8s no texture: nothing for it in raw/textures/ (tools/fetch_textures.py fetches it)" % kind)
+            continue
+        record = json.load(open(os.path.join(TEXTURES, records[0])))
+        says = record.get("poly_haven_says") or {}
+        if "man made" in [str(c).lower() for c in says.get("categories") or []]:
+            print("%-8s texture %s is left out: it is of something people made, not of the dunes" % (kind, record["slug"]))
+            continue
+        picture = np.asarray(Image.open(os.path.join(TEXTURES, record["file"])).convert("RGB"), dtype=np.float64) / 255.0
+        linear = picture ** 2.2
+        blurred = np.stack([ndimage.gaussian_filter(linear[:, :, c], TEXTURE_EVEN * linear.shape[0], mode="wrap")
+                            for c in range(3)], axis=2)
+        even = np.clip(0.5 * linear / np.maximum(blurred, 1.0e-4), 0.0, 1.0)
+        path = os.path.join(OUT, "ground_texture_%s.jpg" % kind)
+        Image.fromarray(np.round(255.0 * even).astype(np.uint8)).save(path, "JPEG", quality=TEXTURE_QUALITY)
+        size = says.get("dimensions") or [2000.0, 2000.0]      # of the photographed ground [mm]
+        made[kind] = {"file": os.path.basename(path), "size_m": round(float(size[0]) / 1000.0, 3), "slug": record["slug"],
+                      "page": record.get("page")}
+        print("%-8s texture %s, %d x %d, %.2f m wide, %.2f MB; lighter and darker by %.0f%% on average"
+              % (kind, record["slug"], even.shape[1], even.shape[0], made[kind]["size_m"], os.path.getsize(path) / 1e6,
+                 100.0 * np.abs(2.0 * even - 1.0).mean()))
+    return made
+
+
 def filled(picture):
     """The photograph with its blank parts, large white patches, taken from the nearest part that is not blank"""
     white = np.all(picture >= BLANK, axis=2)
@@ -229,6 +270,7 @@ def main():
                 "of the world.",
         "covers": covers,
         "detail": makeDetail(),
+        "textures": makeTextures(),
     }
     with open(os.path.join(OUT, "ground.json"), "w") as out:
         json.dump(ground, out, indent=2)

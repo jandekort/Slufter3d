@@ -66,5 +66,19 @@
   ],
   "detail": {
     "file": "ground_detail.png"
+  },
+  "textures": {
+    "sand": {
+      "file": "ground_texture_sand.jpg",
+      "size_m": 2.0,
+      "slug": "sand_03",
+      "page": "https://polyhaven.com/a/sand_03"
+    },
+    "grass": {
+      "file": "ground_texture_grass.jpg",
+      "size_m": 2.0,
+      "slug": "withered_grass",
+      "page": "https://polyhaven.com/a/withered_grass"
+    }
   }
 }
