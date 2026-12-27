@@ -53,7 +53,7 @@ public:
     double getFar() const { return m_far; }         // furthest distance drawn [m]
     double getFieldOfView() const;      // from top to bottom of the picture [deg]
     // beach: share of sand that the sea brings, in [0, 1]; dry and light: the patch the ground lies in, in [-1, 1]
-    Color groundColor(double height, double slope, double beach, double dry, double light) const;
+    Color groundColor(double height, double slope, double sunny, double beach, double dry, double light) const;
     double getFogRange() const { return m_fogRange; }
     double getTileContrast() const { return m_tileContrast; }
 
@@ -120,6 +120,12 @@ private:
     double m_beachHeight;   // ground below this that the sea can reach is beach [m NAP]
     double m_beachReach;    // and no further from the sea than this [m]
     std::vector<Patch> m_patches; // broad to fine
+    double m_shrubBelow;    // vegetation lower than this is drawn as a shrub, higher as a pine [m]
+    double m_sunnySlope;    // a slope this steep or steeper counts wholly as facing the sun or away from it
+    double m_sunnyDry;      // such a slope is this much drier where it faces the sun, lusher where it faces away
+    double m_sunnyBare;     // and counts as this much steeper, or less steep, for showing sand
+    double m_sunEast;       // the ground rises this way where it faces the sun at noon: east
+    double m_sunNorth;      // and north
     double m_patchTint;     // how far a patch shifts the vegetation towards m_dry or m_lush
     double m_patchLight;    // how much lighter or darker a patch makes the ground
     double m_tileContrast;  // the page draws the tiles of the finest grid this much lighter and darker in turn

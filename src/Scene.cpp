@@ -4,6 +4,7 @@
 #include "Scene.h"
 
 #include "ScotsPine.h"
+#include "Shrub.h"
 
 #include "Check.h"
 #include "Lighthouse.h"
@@ -60,12 +61,12 @@ Scene::Scene()
     , m_nearMax(6.0)
     , m_far(60000.0)
     , m_fogRange(7000.0)
-    , m_grass(0.25f, 0.44f, 0.19f)
-    , m_marram(0.78f, 0.74f, 0.44f)
-    , m_meadow(0.36f, 0.56f, 0.24f)
-    , m_sand(0.84f, 0.78f, 0.60f)
-    , m_dry(0.66f, 0.62f, 0.36f)
-    , m_lush(0.17f, 0.40f, 0.20f)
+    , m_grass(0.47f, 0.51f, 0.33f)
+    , m_marram(0.68f, 0.66f, 0.48f)
+    , m_meadow(0.37f, 0.52f, 0.25f)
+    , m_sand(0.83f, 0.78f, 0.64f)
+    , m_dry(0.66f, 0.61f, 0.44f)
+    , m_lush(0.31f, 0.42f, 0.25f)
     , m_water(0.20f, 0.36f, 0.52f)
     , m_sea(0.18f, 0.33f, 0.46f)
     , m_asphalt(0.40f, 0.40f, 0.42f)
@@ -78,6 +79,12 @@ Scene::Scene()
     , m_beachHeight(2.6)
     , m_beachReach(600.0)
     , m_patches({ { 60.0, 0.40, 0.4 }, { 15.0, 0.35, 1.1 }, { 5.0, 0.25, 2.0 } })
+    , m_shrubBelow(3.0)
+    , m_sunnySlope(0.25)
+    , m_sunnyDry(0.35)
+    , m_sunnyBare(0.4)
+    , m_sunEast(0.34)
+    , m_sunNorth(0.94)
     , m_patchTint(0.9)
     , m_patchLight(0.35)
     , m_tileContrast(0.04)
@@ -140,14 +147,20 @@ Mat4 Scene::viewProjection(const Walker& walker, double aspect) const
         * Mat4::lookAt(eye, eye + walker.gaze(), Vec3(0.0, 1.0, 0.0));
 }
 
-// Low ground is green, dune tops are the yellow-green of marram, steep faces show sand, and so does
-// low ground that the sea can reach. Patches make the vegetation drier or lusher, the ground lighter or darker.
-Color Scene::groundColor(double height, double slope, double beach, double dry, double light) const
+// Low ground is green, the dunes are the grey-green of dune grass and paler towards their tops, where marram
+// grows; steep faces show sand, and so does low ground that the sea can reach. A slope that faces the sun at
+// noon is drier and sooner bare than one that faces away from it. Patches make the vegetation drier or
+// lusher, the ground lighter or darker. The colours of the dunes are those of the aerial photograph of early
+// spring, on level ground by height, moved halfway to the green of summer.
+// sunny: 1->the slope faces south-south-west, -1->north-north-east, 0->level
+Color Scene::groundColor(double height, double slope, double sunny, double beach, double dry, double light) const
 {
     const double dune = clamp((height - m_meadowHeight) / (m_duneHeight - m_meadowHeight), 0.0, 1.0);
     Color color = height < m_meadowHeight ? m_meadow : m_grass.mixed(m_marram, (float) dune);
+    const double side = sunny * clamp(slope / m_sunnySlope, 0.0, 1.0);
+    dry = clamp(dry + m_sunnyDry * side, -1.0, 1.0);
     color = color.mixed(dry > 0.0 ? m_dry : m_lush, (float) (m_patchTint * std::fabs(dry)));
-    const double bare = clamp((slope - m_sandSlope) / m_sandSlope, 0.0, 1.0);
+    const double bare = clamp((slope * (1.0 + m_sunnyBare * side) - m_sandSlope) / m_sandSlope, 0.0, 1.0);
     color = color.mixed(m_sand, (float) (0.8 * bare));
     color = color.mixed(m_sand, (float) beach);
     return color.scaled((float) (1.0 + m_patchLight * light));
@@ -271,7 +284,10 @@ std::vector<Scene::GroundNode> Scene::groundNodes(const TerrainLevel& level, con
             }
             const double x = level.getWest() + (double) i * cell;
             const double y = level.getSouth() + (double) j * cell;
-            const Color color = groundColor(level.nodeHeight(i, j), std::hypot(alongEast, alongNorth),
+            const double slope = std::hypot(alongEast, alongNorth);
+            // The ground rises towards the north-north-east where it faces the sun
+            const double sunny = slope > 0.0 ? (m_sunEast * alongEast + m_sunNorth * alongNorth) / slope : 0.0;
+            const Color color = groundColor(level.nodeHeight(i, j), slope, sunny,
                 land > 0 ? (double) beach / (double) land : 1.0, patches(x, y, cell, 1u), patches(x, y, cell, 2u));
             nodes.push_back({ color, normalize(Vec3(-alongEast, 1.0, alongNorth)) });
         }
@@ -443,11 +459,21 @@ void Scene::addTrees(const World& world)
 {
     const Terrain& terrain = world.getTerrain();
     const ScotsPine pine;
+    const Shrub shrub;
     for (const WorldData::TreeRecord& tree : world.getData().m_trees)
     {
         // Which way a tree leans follows from where it stands: the same on every run
         const double turn = std::fmod(std::abs(tree.m_east * 12.9898 + tree.m_north * 78.233), 6.283185307179586);
-        pine.build(m_mesh, m_sprays, Vec3(tree.m_east, terrain.height(tree.m_east, tree.m_north), -tree.m_north),
-            tree.m_height, tree.m_crownRadius, turn, m_season && tree.m_hasSeason ? &tree.m_season : nullptr);
+        const Vec3 foot(tree.m_east, terrain.height(tree.m_east, tree.m_north), -tree.m_north);
+        const Color* season = m_season && tree.m_hasSeason ? &tree.m_season : nullptr;
+        // What does not reach above a man's head by much is a shrub, whatever grows there
+        if (tree.m_height < m_shrubBelow)
+        {
+            shrub.build(m_mesh, m_sprays, foot, tree.m_height, tree.m_crownRadius, turn, season);
+        }
+        else
+        {
+            pine.build(m_mesh, m_sprays, foot, tree.m_height, tree.m_crownRadius, turn, season);
+        }
     }
 }

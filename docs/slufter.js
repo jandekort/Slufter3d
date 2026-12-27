@@ -24,6 +24,7 @@ import { Sky } from "three/addons/objects/Sky.js";
     // photograph of 2026. Azimuth from north over east [deg]
     const SUN = { azimuth: 213.0, elevation: 27.0, color: [1.0, 0.96, 0.88], light: 1.15 };
     const TODAY = 3;            // the era of the aerial photograph
+    const BEFORE_1993 = 2;      // the eras below this one are those of the old park
     // The photograph has the light of its own day in it: its sunlit ground and its shadows. So under it the
     // ground takes no drawn shadows, and its colours are divided by the light that falls on level ground, which
     // then shows as in the photograph, times PHOTO_GAIN. The roads of the mesh are left out: the photograph
@@ -596,8 +597,8 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "    float grain = 0.6 * texture2D(uDetail, vPlace / uDetailSizes.x).r + 0.4 * texture2D(uDetail, turned / uDetailSizes.y).r - 0.5;" +
                     "    vec3 plain = vec3(1.0 + 2.0 * uDetailOn * grain);" +
                     // Sand or grass: by how light the photograph is, and where it does not lie by the colour of
-                    // the mesh, whose sand is light and less yellow than its marram
-                    "    float sandy = smoothstep(0.34, 0.44, drawn.b / max(drawn.r, 0.001)) * smoothstep(0.30, 0.45, dot(drawn, vec3(0.2126, 0.7152, 0.0722)));" +
+                    // the mesh, whose sand is lighter than its marram
+                    "    float sandy = smoothstep(0.42, 0.52, dot(drawn, vec3(0.2126, 0.7152, 0.0722)));" +
                     "    float grown = mix(1.0 - sandy, 1.0 - smoothstep(uSandFrom.x, uSandFrom.y, light), photographed);" +
                     "    vec3 sand = mix(plain, closeBy(uSand, uTextureSize.x, turned), uTextureOn.x);" +
                     "    vec3 grassy = mix(plain, closeBy(uGrassy, uTextureSize.y, turned), uTextureOn.y);" +
@@ -709,6 +710,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 uLow: { value: 1.0 },      // 1 on the ground, less higher up: from the air the grass is too small to see
                 uGrass: { value: null }, uPhoto: cover.uPhoto0, uArea: { value: cover.uCoverArea.value[0] },
                 uDrawn: { value: drawn },          // the colours of the ground of the mesh
+                uBefore: { value: 0.0 },           // 1->the park before 1993, 0->as it has been since
                 uPhotographed: { value: 0.0 },     // 1->the tufts take the colour of the photograph, 0->that of the mesh
                 uCover: { value: GRASS.cover },
                 uSunLight: grass.sunLight, uSkyLight: grass.skyLight,
@@ -719,7 +721,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "#include <shadowmap_pars_vertex>\n" +
                 "uniform sampler2D uHeights; uniform vec3 uGrid; uniform vec2 uNodes; uniform vec2 uCentre;" +
                 "uniform float uSpacing; uniform float uSide; uniform float uReach; uniform vec2 uTall; uniform float uWidth;" +
-                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uDrawn; uniform float uPhotographed; uniform float uCover; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
+                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uDrawn; uniform float uPhotographed; uniform float uBefore; uniform float uCover; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
                 "attribute vec4 blade;" +
                 "varying vec3 vColor; varying float vFogDepth;" +
                 // A number from 0 to 1 for a place, the same every time
@@ -742,7 +744,8 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "    float r1 = chance(cell); float r2 = chance(cell + 17.3); float r3 = chance(cell + 51.7); float r4 = chance(cell + 91.1);" +
                 "    vec2 place = (cell + vec2(r1, r2)) * uSpacing;" +     // east and north [m]
                 "    vec2 at = (place - uArea.xy) / (uArea.zw - uArea.xy);" +
-                "    float thick = at == clamp(at, 0.0, 1.0) ? textureLod(uGrass, at, 0.0).r : 0.0;" +
+                "    vec4 grows = textureLod(uGrass, at, 0.0);" +     // red: today, green: before 1993
+                "    float thick = at == clamp(at, 0.0, 1.0) ? mix(grows.r, grows.g, uBefore) : 0.0;" +
                 "    float fade = (1.0 - smoothstep(0.65 * uReach, uReach, distance(place, uCentre))) * uLow;" +
                 // A place has a tuft by chance, the same every time: the thinner the grass, the fewer
                 "    if (fade <= 0.0 || thick < 0.08 + 0.84 * r3 || chance(cell + 33.7) >= uCover) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }" +
@@ -900,7 +903,7 @@ import { Sky } from "three/addons/objects/Sky.js";
     const sprayShadow = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sprayPicture,
         alphaTest: SPRAYS.shadow, side: THREE.DoubleSide });
     // The crowns of the trees: every spray a card of two triangles, cut into cells like the mesh. The picture
-    // holds two sprays of each kind side by side, those in needle above the bare ones
+    // holds two sprays of each kind side by side: a pine in needle, below it bare twigs, below those a shrub in leaf
     function sprayMeshes(world) {
         const all = world.slufter_spray_count();
         const floats = new Float32Array(world.memory.buffer, world.slufter_sprays(), SPRAY_FLOATS * all);
@@ -922,7 +925,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             const piece = made.get(keyOf(k));
             const f = SPRAY_FLOATS * k;
             const column = (k / SPRAYS.every) % 2;
-            const row = floats[f + 15] > 0.5 ? 0 : 1;
+            const row = 2 - Math.round(floats[f + 15]);     // from the lower edge of the picture: leaf, bare, needle
             for (let c = 0; c < 4; ++c) {
                 const v = 4 * piece.at + c;
                 for (let a = 0; a < 3; ++a) {
@@ -931,7 +934,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                     piece.color[3 * v + a] = Math.round(255.0 * Math.min(1.0, Math.max(0.0, floats[f + 12 + a])));
                 }
                 piece.uv[2 * v] = 0.5 * (column + 0.5 + 0.5 * CORNERS[c][0]);
-                piece.uv[2 * v + 1] = 0.5 * (row + CORNERS[c][1]);
+                piece.uv[2 * v + 1] = (row + CORNERS[c][1]) / 3.0;
             }
             piece.index.set([0, 1, 2, 0, 2, 3].map(function (corner) { return 4 * piece.at + corner; }), 6 * piece.at);
             piece.at++;
@@ -1317,13 +1320,13 @@ import { Sky } from "three/addons/objects/Sky.js";
                 world.slufter_set_season(photographed ? 1 : 0);
                 upload();
             }
-            // The grass stands on the park of today, around a spot a little ahead of the visitor, and only
+            // The grass stands on the park, around a spot a little ahead of the visitor, and only
             // when he is near enough to the ground to see it
             if (grass.picture && grass.mesh.material.uniforms.uGrass.value === null) {
                 grass.mesh.material.uniforms.uGrass.value = grass.picture;
             }
             const low = 1.0 - Math.min(1.0, Math.max(0.0, (Number(f[10]) - 0.4 * grass.reach) / (0.4 * grass.reach)));
-            grass.mesh.visible = showGrass && photos.today && grass.mesh.material.uniforms.uGrass.value !== null && low > 0.0;
+            grass.mesh.visible = showGrass && grass.mesh.material.uniforms.uGrass.value !== null && low > 0.0;
             if (grass.mesh.visible) {
                 const uniforms = grass.mesh.material.uniforms;
                 grass.forward.set(gaze[0], -gaze[2]).normalize();
@@ -1332,6 +1335,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 uniforms.uTime.value = now / 1000.0;
                 uniforms.uLow.value = low;
                 uniforms.uPhotographed.value = photographed ? 1.0 : 0.0;
+                uniforms.uBefore.value = world.slufter_era() < BEFORE_1993 ? 1.0 : 0.0;
                 // Under the photograph a tuft is as light as the photograph; else the sun and the sky of
                 // the weather fall on it as on level ground
                 if (photographed) {

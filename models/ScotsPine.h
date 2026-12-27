@@ -14,8 +14,8 @@ class Mesh;
 // Class ScotsPine
 // A bare trunk, grey-brown below and orange-brown higher up, that leans a little and carries a flattened,
 // blue-green crown high up. The crown is a handful of clumps of needles: a few around the trunk, each on a
-// limb of its own, and one on top. A young tree is a bushy cone of two clumps; a low one is a shrub: one
-// clump near the ground. A clump is a ball of sprays: ends of branches with their twigs and needles, each a
+// limb of its own, and one on top. A young tree is a bushy cone of two clumps; what is lower still is
+// a shrub (Shrub.h). A clump is a ball of sprays: ends of branches with their twigs and needles, each a
 // flat card that the page lays a picture on (Spray.h), so that the sky shows between the needles.
 // Height and width of the crown are those measured (data/trees.json); the rest follows from them.
 class ScotsPine
@@ -45,7 +45,6 @@ private:
     double scatter(double seed) const;
 
     int m_trunkSides;
-    int m_shrubTrunkSides;
     int m_limbSides;
     double m_trunkRadius;     // at the foot, as a part of the height
     double m_trunkRadiusMin;  // [m]
@@ -54,7 +53,6 @@ private:
     double m_barkChange;      // the bark turns orange at this part of the trunk
     double m_barkOver;        // over this part of the trunk below and above it
     double m_crownFrom;       // the crown of a tall tree starts at this part of its height
-    double m_shrubHeight;     // lower than this is a shrub, with its crown near the ground [m]
     double m_tallFrom;        // from this height a tree has a crown of clumps on limbs [m]
     double m_threeFrom;       // from this crown radius there are three clumps around the trunk [m]
     double m_fourFrom;        // and from this one four [m]

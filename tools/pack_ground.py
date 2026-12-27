@@ -37,7 +37,11 @@ from PIL import Image
 from scipy import ndimage
 from shapely.geometry import shape
 
-from pack_world import LEVELS, ORIGIN, TERRAIN, currentFeatures
+import shapely.affinity
+from shapely.geometry import Polygon
+
+from pack_world import (ALWAYS_THERE, LEVELS, OLD_WITH_CHALETS, ORIGIN, TERRAIN, currentFeatures, joinLevels, makeLevel,
+                        makeRoads, packHouses, parkOf)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.path.join(ROOT, "docs", "data")
@@ -62,6 +66,10 @@ HOUSES = os.path.join(ROOT, "data", "houses.json")
 GRASS_GROUND = {"duin", "heide", "loofbos", "naaldbos", "gemengd bos", "struiken", "rietland", "erf", "onverhard"}
 GRASS_CLEAR = 1.5        # no grass within this distance of a road, a building or water [m]
 GRASS_HOUSE = 2.5        # nor within this distance of a house or tent of data/houses.json, where the terrace is [m]
+OLD_HOUSE = 4.5          # half the size of a bungalow of the old park, whose plan the data does not hold [m]
+OLD_BARE = (0.30, 0.60)  # before 1993 there is no photograph: the grass thins out on slopes between these steepnesses
+OLD_PATCH = (25.0, 0.45) # and in patches of about this size [m], down to this part of the full growth
+OLD_SEED = 1957
 SAND = (175.0, 205.0)    # in the photograph, ground this light is bare sand: grass thins out between these values
 BLANK = 250              # a pixel with red, green and blue all this high may be blank: outside the photograph
 BLANK_AREA = 2000        # and is, when it lies in a patch of this many such pixels
@@ -125,7 +133,7 @@ def makeDetail():
 
 def makeGrass(level):
     """Where the page may stand tufts of grass on the ground of the park: one number for every 0.5 m, 0 for
-    none to 255 for the thickest. The BGT says what kind of ground it is, the houses and tents keep their
+    none to 255 for the thickest, for today (red) and for the park before 1993 (green). The BGT says what kind of ground it is, the houses and tents keep their
     terraces clear, and the photograph, when it is there, shows where the dunes are bare sand."""
     west, south, east, north = extentOf(level)
     cell = 0.5
@@ -164,12 +172,46 @@ def makeGrass(level):
                                 resampling=rasterio.enums.Resampling.average).astype(np.float64).mean(axis=0)
         grass *= 1.0 - np.clip((light - SAND[0]) / (SAND[1] - SAND[0]), 0.0, 1.0)
     grass = ndimage.gaussian_filter(grass, 1.0)
+
+    # Before 1993: the grounds of the park were dune, but for its own roads and bungalows (data/old_park.json);
+    # outside them the ground is taken to have been as it is today
+    levels = [makeLevel(spec) for spec in LEVELS]
+    joinLevels(levels)
+    packed = packHouses(levels)
+    park = json.load(open(os.path.join(ROOT, "data", "old_park.json")))
+    grounds = shapely.affinity.translate(parkOf(packed, park), ORIGIN[0], ORIGIN[1])
+    triangles, _, eras, _ = makeRoads(levels[0], packed)
+    roads = [Polygon([(t[0] + ORIGIN[0], t[1] + ORIGIN[1]), (t[2] + ORIGIN[0], t[3] + ORIGIN[1]), (t[4] + ORIGIN[0], t[5] + ORIGIN[1])])
+             for t, when in zip(triangles, eras) if when & OLD_WITH_CHALETS]
+    stood = [shape({"type": "Point", "coordinates": (b["x"], b["y"])}).buffer(OLD_HOUSE + GRASS_HOUSE) for b in park["buildings"]]
+    stood += [shape({"type": "Point", "coordinates": (b["x"], b["y"])}).buffer(0.5 * b["front_length"] + GRASS_HOUSE)
+              for b in park["others"]]
+    stood += [shape({"type": "Point", "coordinates": (h["x"], h["y"])}).buffer(0.5 * max(h["length"], h["width"]) + GRASS_HOUSE)
+              for h in json.load(open(HOUSES))["houses"] if h["type"] in ALWAYS_THERE]
+    water = [shape(feature["geometry"]) for feature in currentFeatures("waterdeel")]
+    within = drawn([grounds])
+    bare = ndimage.binary_dilation(drawn(roads) | drawn(water), iterations=int(round(GRASS_CLEAR / cell))) | drawn(stood)
+    before = ((within | (drawn(grows) & ~near & ~drawn(houses))) & ~bare).astype(np.float64)
+    # Without a photograph the terrain says where the dunes are bare: on their steep faces
+    heights = levels[0]["heights"][::-1]
+    north_, east_ = np.gradient(heights, levels[0]["cell"])
+    steep = ndimage.zoom(np.hypot(north_, east_), (height / heights.shape[0], width / heights.shape[1]), order=1)
+    steep = np.pad(steep, ((0, max(0, height - steep.shape[0])), (0, max(0, width - steep.shape[1]))), mode="edge")[:height, :width]
+    before *= 1.0 - np.clip((steep - OLD_BARE[0]) / (OLD_BARE[1] - OLD_BARE[0]), 0.0, 1.0)
+    patches = ndimage.gaussian_filter(np.random.default_rng(OLD_SEED).standard_normal((height, width)), OLD_PATCH[0] / cell / 2.0)
+    patches = np.clip(0.5 + 0.5 * patches / (2.0 * patches.std()), 0.0, 1.0)
+    before *= OLD_PATCH[1] + (1.0 - OLD_PATCH[1]) * patches
+    before = ndimage.gaussian_filter(before, 1.0)
+
+    # One picture: red is the grass of today, green that of the park before 1993
     path = os.path.join(OUT, "ground_grass.png")
-    Image.fromarray(np.round(255.0 * grass).astype(np.uint8)).save(path)
+    both = np.dstack([np.round(255.0 * grass), np.round(255.0 * before), np.zeros_like(grass)]).astype(np.uint8)
+    Image.fromarray(both, "RGB").save(path)
     os.makedirs(PREVIEW, exist_ok=True)
-    Image.fromarray(np.round(255.0 * grass).astype(np.uint8)).save(os.path.join(PREVIEW, "grass.png"))
-    print("grass    %d x %d, one number per %.1f m, %.2f MB; grass on %.0f%% of the ground"
-          % (width, height, cell, os.path.getsize(path) / 1e6, 100.0 * (grass > 0.5).mean()))
+    Image.fromarray(both[..., 0]).save(os.path.join(PREVIEW, "grass.png"))
+    Image.fromarray(both[..., 1]).save(os.path.join(PREVIEW, "grass_before_1993.png"))
+    print("grass    %d x %d, one number per %.1f m, %.2f MB; grass on %.0f%% of the ground today, %.0f%% before 1993"
+          % (width, height, cell, os.path.getsize(path) / 1e6, 100.0 * (grass > 0.5).mean(), 100.0 * (before > 0.5).mean()))
     return {"file": "ground_grass.png", "cell_m": cell}
 
 

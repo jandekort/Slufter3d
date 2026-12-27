@@ -535,13 +535,13 @@ int main(int argc, char** argv)
                 const double square = ((double) spray.ax * spray.sx + spray.ay * spray.sy + spray.az * spray.sz) / (along * across);
                 sound = sound && std::isfinite(spray.x + spray.y + spray.z) && along > 0.5 && along < 8.0
                     && across > 0.2 && across < 4.0 && std::fabs(facing - 1.0) < 1e-3 && std::fabs(square) < 1e-3
-                    && (spray.kind == 0.0f || spray.kind == 1.0f);
+                    && (spray.kind == 0.0f || spray.kind == 1.0f || spray.kind == 2.0f);
                 bare += spray.kind == 1.0f ? 1 : 0;
             }
             check(sprays.size() >= 7 * trees && sound, "the crowns of the trees are sprays: " + std::to_string(sprays.size())
                 + ", of which bare: " + std::to_string(bare));
         }
-        check(scene.treeVertexCount() >= 48 * trees && scene.treeVertexCount() % 3 == 0
+        check(scene.treeVertexCount() >= 36 * trees && scene.treeVertexCount() % 3 == 0
             && scene.groundVertexCount() + scene.seaVertexCount() + scene.treeVertexCount() + scene.flatVertexCount()
                 < mesh.vertexCount(),
             "the trees are drawn, just before the water and the roads: " + std::to_string(scene.treeVertexCount())

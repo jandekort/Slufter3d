@@ -7,9 +7,10 @@
 #
 # The crown of a tree is made of sprays (models/Spray.h): flat cards, each with the picture of the end of a
 # branch on it. The page leaves out what lies between the needles, so that a crown of a few hundred triangles
-# looks like one of thousands of needles. This script draws that picture, docs/data/tree_sprays.png: four
-# sprays of 512 pixels in a square,
-#   upper row: two sprays in needle        lower row: two bare sprays
+# looks like one of thousands of needles. This script draws that picture, docs/data/tree_sprays.png: six
+# sprays of 512 pixels, two to a row,
+#   upper row: two sprays of a pine in needle      middle row: two bare sprays
+#   lower row: two sprays of a shrub in leaf
 # each with its base, where the twig leaves the branch, in the middle of its lower edge and its tip above.
 # The picture is drawn, not photographed: it is made from random numbers with a fixed seed, so the same on
 # every run, and it is nobody's but ours.
@@ -39,6 +40,10 @@ NEEDLE_LENGTH = (0.020, 0.036)  # as a part of the spray
 NEEDLE_WIDTH = 0.0036
 NEEDLE_STEP = 0.0034            # distance between needles along a twig
 NEEDLE_ANGLE = (28.0, 72.0)     # off the twig [deg]
+LEAF_LENGTH = (0.030, 0.050)    # the leaves of a shrub: short and broad, fewer to a twig
+LEAF_WIDTH = 0.015
+LEAF_STEP = 0.011
+LEAF_ANGLE = (30.0, 65.0)
 BARE_LIGHT = (0.70, 1.00)       # a bare twig: all of the colour of the tree, which is that of twigs
 BARE_GAIN = 2.5                 # and thin twigs more so
 ALPHA_GAIN = 1.5                # thin needles stay solid when the picture is made smaller
@@ -47,9 +52,15 @@ ALPHA_GAIN = 1.5                # thin needles stay solid when the picture is ma
 class Spray:
     """One spray, drawn on a colour picture and on a picture of where it is solid, both FINE times too large."""
 
-    def __init__(self, random, bare):
+    def __init__(self, random, bare, leafy=False):
         self.random = random
         self.bare = bare
+        # What grows on the young wood: needles, or the small leaves of a shrub
+        self.leafLength = LEAF_LENGTH if leafy else NEEDLE_LENGTH
+        self.leafWidth = LEAF_WIDTH if leafy else NEEDLE_WIDTH
+        self.leafStep = LEAF_STEP if leafy else NEEDLE_STEP
+        self.leafAngle = LEAF_ANGLE if leafy else NEEDLE_ANGLE
+        self.leafFrom = (0.10, 0.30) if leafy else (0.35, 0.80)   # they start this far along an end twig, and along another
         self.size = TILE * FINE
         ground = tuple(int(255 * c * 0.72) for c in (NEEDLE if not bare else (1.0, 1.0, 1.0)))
         # The colour between the needles is never seen, but it does mix into their edges: so not black
@@ -98,11 +109,11 @@ class Spray:
         # Every twig has its own tuft of needles, in the light or in the shade of the others
         self.tuft = random.random()
         if not self.bare:
-            first = int((0.35 if depth == 0 else 0.80) * (len(path) - 1))
+            first = int((self.leafFrom[0] if depth == 0 else self.leafFrom[1]) * (len(path) - 1))
             for k in range(first, len(path) - 1):
                 x0, y0, a = path[k]
                 x1, y1, _ = path[k + 1]
-                count = max(1, int(math.hypot(x1 - x0, y1 - y0) / NEEDLE_STEP))
+                count = max(1, int(math.hypot(x1 - x0, y1 - y0) / self.leafStep))
                 for j in range(count):
                     t = (j + random.random()) / count
                     self.needle(x0 + t * (x1 - x0), y0 + t * (y1 - y0), a, 1.0)
@@ -119,8 +130,8 @@ class Spray:
 
     def needle(self, x, y, angle, side, spread=1.0):
         random = self.random
-        off = math.radians(random.uniform(*NEEDLE_ANGLE)) * side * spread
-        length = random.uniform(*NEEDLE_LENGTH)
+        off = math.radians(random.uniform(*self.leafAngle)) * side * spread
+        length = random.uniform(*self.leafLength)
         x1 = x + math.cos(angle + off) * length
         y1 = y + math.sin(angle + off) * length
         if self.inside(x1, y1):
@@ -130,7 +141,7 @@ class Spray:
         """The spray at its own size: colour and where it is solid."""
         for (light, x0, y0, x1, y1) in sorted(self.needles):
             shade = NEEDLE_LIGHT[0] + (NEEDLE_LIGHT[1] - NEEDLE_LIGHT[0]) * light
-            self.line(x0, y0, x1, y1, NEEDLE_WIDTH, tuple(shade * c for c in NEEDLE))
+            self.line(x0, y0, x1, y1, self.leafWidth, tuple(shade * c for c in NEEDLE))
         small = (TILE, TILE)
         colour = np.asarray(self.colour.resize(small, Image.LANCZOS))
         solid = np.asarray(self.solid.resize(small, Image.LANCZOS)).astype(np.float32)
@@ -138,8 +149,8 @@ class Spray:
         return np.dstack([colour, solid])
 
 
-def makeSpray(random, bare):
-    spray = Spray(random, bare)
+def makeSpray(random, bare, leafy=False):
+    spray = Spray(random, bare, leafy)
     # The branch comes in at the middle of the lower edge and forks at once: a fan as wide as it is high
     spray.twig(0.5, MARGIN + 0.005, math.radians(90.0 + random.uniform(-6.0, 6.0)), 0.74, 0.020 if not bare else 0.016, 3)
     for side in (-1.0, 1.0):
@@ -157,13 +168,14 @@ def main():
 
     import random as randomness
     random = randomness.Random(SEED)
-    rows = [[makeSpray(random, False), makeSpray(random, False)], [makeSpray(random, True), makeSpray(random, True)]]
+    rows = [[makeSpray(random, False), makeSpray(random, False)], [makeSpray(random, True), makeSpray(random, True)],
+            [makeSpray(random, False, True), makeSpray(random, False, True)]]
     picture = np.vstack([np.hstack(row) for row in rows])
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     Image.fromarray(picture, "RGBA").save(OUT)
     solid = picture[..., 3] > 127
     print("%s: %d x %d, %d kB" % (os.path.relpath(OUT, ROOT), picture.shape[1], picture.shape[0], os.path.getsize(OUT) // 1024))
-    for name, part in (("in needle", solid[:TILE]), ("bare", solid[TILE:])):
+    for name, part in (("in needle", solid[:TILE]), ("bare", solid[TILE:2 * TILE]), ("in leaf", solid[2 * TILE:])):
         print("  %-10s %2.0f %% solid" % (name, 100.0 * part.mean()))
     if args.preview:
         ground = np.full(picture.shape[:2] + (3,), 150.0, np.float32)

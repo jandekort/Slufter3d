@@ -23,7 +23,6 @@ namespace
 ScotsPine::ScotsPine()
     :
     m_trunkSides(7)
-    , m_shrubTrunkSides(5)
     , m_limbSides(4)
     , m_trunkRadius(0.022)
     , m_trunkRadiusMin(0.06)
@@ -32,7 +31,6 @@ ScotsPine::ScotsPine()
     , m_barkChange(0.45)
     , m_barkOver(0.12)
     , m_crownFrom(0.55)
-    , m_shrubHeight(3.0)
     , m_tallFrom(6.0)
     , m_threeFrom(2.5)
     , m_fourFrom(4.0)
@@ -82,17 +80,6 @@ void ScotsPine::build(Mesh& mesh, std::vector<Spray>& sprays, const Vec3& foot, 
         bare = greener / m_green <= m_bareFrom;
         needles = m_needles.mixed(crown, (float) m_season);
         needlesTop = m_needlesTop.mixed(crown.scaled((float) m_seasonTop), (float) m_season);
-    }
-
-    if (height < m_shrubHeight)
-    { // Shrub: one clump near the ground
-        const double crownBase = 0.25 * height;
-        const double crownHeight = height - crownBase;
-        addTrunk(mesh, foot, trunkRadius, crownBase + 0.3 * crownHeight, Vec3(0.0, 0.0, 0.0), turn,
-            m_shrubTrunkSides);
-        addClump(sprays, foot + Vec3(0.0, crownBase + 0.4 * crownHeight, 0.0), crownRadius, 0.6 * crownHeight,
-            0.4 * crownHeight, turn, needles, bare);
-        return;
     }
 
     const Vec3 lean = around(turn + 2.0) * (m_lean * height * (0.4 + scatter(turn)));

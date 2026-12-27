@@ -204,7 +204,7 @@ check(world.slufter_vertex_count() === verticesToday && world.slufter_goto(17) =
         let sound = true;
         for (let k = 0; k < view.length; k += 16) {
             sum += view[k + 12] - view[k + 13];      // red less green
-            bare += view[k + 15];
+            bare += view[k + 15] === 1 ? 1 : 0;
             sound = sound && Number.isFinite(view[k] + view[k + 1] + view[k + 2]) && Math.hypot(view[k + 3], view[k + 4], view[k + 5]) > 0.5;
         }
         return [count, sum, bare, sound, world.slufter_tree_vertex_count()];

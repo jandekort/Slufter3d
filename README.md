@@ -244,6 +244,15 @@ the world's mesh to three.js and light it.
   colours of the models. Far away a pattern blends into the plain colour. Glass is drawn apart: a pane is dark, as the room behind it, and mirrors a little of what is around it
   (`PATTERNS.glass`), land seen straight on and sky seen from the side or from below. A model gets a material by naming it with a colour, as in
   `Color(0.60f, 0.29f, 0.21f, Material::Brick)`.
+- *The ground without the photograph.* Before 1993, and with Aerial off, the ground has the colours the
+  terrain gives it (`Scene::groundColor`): green low ground, grey-green dunes that are paler towards their
+  tops, sand on steep faces, drier on slopes that face the sun and lusher on those that face away. The
+  colours of the dunes are measured in the aerial photograph of early spring, on level ground by height, and
+  moved halfway to the green of summer. The tufts of grass and the close-up sand and grass stand in every
+  era; before 1993 `ground_grass.png` (its green channel) keeps them off the roads and bungalows of the old
+  park, and thins them on steep faces and in patches.
+- *Shrubs.* Vegetation lower than 3 m is a shrub (`models/Shrub`): a few stems and a dome of sprays in
+  leaf, the third row of `tree_sprays.png`. Which kind of shrub grows where the data does not say.
 - *The trees.* The mesh holds the trunk and the limbs of every tree, round and with bark that turns from
   grey-brown to orange higher up. The crown is not in the mesh: it is a few dozen sprays (`models/Spray.h`,
   `slufter_sprays`), ends of branches, which `ScotsPine` spreads over the clumps of the crown. The page draws

@@ -14,5 +14,5 @@ struct Spray
     float sx, sy, sz;       // across: from the middle of the card to its side edge [m]
     float nx, ny, nz;       // the way the crown faces here, for the light; not that of the card
     float r, g, b;          // colour of the needles, or of the twigs of a bare spray
-    float kind;             // 0->in needle, 1->bare
+    float kind;             // 0->a pine in needle, 1->bare, 2->a shrub in leaf
 };
