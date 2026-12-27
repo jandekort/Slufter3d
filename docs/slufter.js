@@ -64,11 +64,12 @@ import { Sky } from "three/addons/objects/Sky.js";
         PHONE ? { every: 2, larger: 1.25 } : { every: 1, larger: 1.0 });
     // What a face is made of, see core/Material.h, and the patterns of the materials, see tools/make_materials.py.
     // relief: how deep the dark of a pattern lies when it is black against white [m]; glass: how smooth the
-    // panes are and how strongly they mirror the sky
+    // panes are, how strongly they mirror what is around them, and the colour on the screen, on a clear day, of
+    // the land they see in it below the horizon
     const MATERIALS = 8;
     const BARK = 6;
     const GLASS = 7;
-    const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.6 } };
+    const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.5, mirror: 0.35, land: [0.33, 0.32, 0.26] } };
     const CELL = { ground: 480.0, objects: 120.0, trees: 120.0, flat: 240.0 };
     // Weather. fog: distance over which the land fades into the haze [m], null->as the world says;
     // haze: its colour on the screen; sky and ground: the light from above and from below on the day's scale;
@@ -416,8 +417,13 @@ import { Sky } from "three/addons/objects/Sky.js";
     scene.add(dome);
     // What the water mirrors: the sky of the weather, without the disc of the sun
     const pmrem = new THREE.PMREMGenerator(renderer);
-    let mirrored = null;
-    function mirrorSky(clear) {
+    let mirrored = [];
+    // What a window mirrors below the horizon: land, where water, which only mirrors upwards, needs none
+    const land = new THREE.Mesh(new THREE.SphereGeometry(5000.0, 24, 6, 0.0, 2.0 * Math.PI, 0.5 * Math.PI, 0.5 * Math.PI),
+        new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false }));
+    // clear: true->the sky with its clouds, false->the dome of the weather; haze: the colour of the weather on
+    // the screen, which says how light the land is
+    function mirrorSky(clear, haze) {
         const around = new THREE.Scene();
         const shown = clear ? sky : dome;
         sky.material.uniforms.showSunDisc.value = 0;
@@ -425,17 +431,22 @@ import { Sky } from "three/addons/objects/Sky.js";
         shown.position.set(0.0, 0.0, 0.0);
         shown.updateMatrixWorld(true);
         around.add(shown);
-        const target = pmrem.fromScene(around, 0.0, 10.0, 100000.0);
+        const skyOnly = pmrem.fromScene(around, 0.0, 10.0, 100000.0);
+        // The land is as light as the weather: that of a clear day, by how light the haze is
+        const day = WEATHERS.day.haze;
+        const lightness = (haze[0] + haze[1] + haze[2]) / (day[0] + day[1] + day[2]);
+        const colour = PATTERNS.glass.land.map(function (c) { return Math.pow(c * lightness, 2.2) / EXPOSURE; });
+        land.material.color.setRGB(colour[0], colour[1], colour[2]);
+        around.add(land);
+        const withLand = pmrem.fromScene(around, 0.0, 10.0, 100000.0);
         scene.add(shown);
         sky.material.uniforms.showSunDisc.value = 1;
         dome.material.uniforms.uLinear.value = 0.0;
-        if (mirrored !== null) {
-            mirrored.dispose();
-        }
-        mirrored = target;
-        [materials.sea, materials.water, materials.glass].forEach(function (material) {
-            material.envMap = target.texture;
-            material.needsUpdate = true;
+        mirrored.forEach(function (target) { target.dispose(); });
+        mirrored = [skyOnly, withLand];
+        [[materials.sea, skyOnly], [materials.water, skyOnly], [materials.glass, withLand]].forEach(function (pair) {
+            pair[0].envMap = pair[1].texture;
+            pair[0].needsUpdate = true;
         });
     }
 
@@ -614,9 +625,10 @@ import { Sky } from "three/addons/objects/Sky.js";
         // Houses, tents and towers have thin walls and roofs: both sides show
         objects: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false, false, true),
         trees: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false, false, true),
-        // Window panes mirror the sky, more so than still water: seen from the side they are all sky
+        // Window panes are dark, as the room behind them, and mirror a little of what is around them: land
+        // seen straight on, sky seen from the side or from below
         glass: finish(new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 0.0,
-            roughness: PATTERNS.glass.roughness, ior: PATTERNS.glass.ior }), false),
+            roughness: PATTERNS.glass.roughness, ior: PATTERNS.glass.ior, envMapIntensity: PATTERNS.glass.mirror }), false),
         sprays: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: sprayPicture,
             alphaTest: SPRAYS.solid[0], shadowSide: THREE.DoubleSide }), false, true),
         // Roads and water lie flat on the land: nudged towards the eye, so that they never flicker against it
@@ -1175,7 +1187,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             renderer.setClearColor(scene.fog.color);
             grade.uGrey.value = w.grey;
             grade.uTint.value.setRGB(w.tint[0], w.tint[1], w.tint[2]);
-            mirrorSky(w.sun);
+            mirrorSky(w.sun, w.haze);
             shadowsStale = true;
         }
 

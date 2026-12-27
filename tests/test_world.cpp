@@ -327,8 +327,8 @@ int main(int argc, char** argv)
         const double top = world.getTower().getHeight();
         const double above = world.clearanceAt(data.m_towerEast, data.m_towerNorth);
         check(std::hypot(walker.getEast() - data.m_towerEast, walker.getNorth() - data.m_towerNorth) < 0.01
-            && std::fabs(walker.getHeading() - 0.5 * pi) < 1.0e-9 && walker.getPitch() < 0.0,
-            "the visit starts over the lookout tower, looking east and a little down");
+            && std::fabs(walker.getHeading() - 0.125 * pi) < 1.0e-9 && walker.getPitch() < 0.0,
+            "the visit starts over the lookout tower, looking north-north-east and a little down");
         check(walker.isFlying() && walker.getAltitude() == above && above > top && above < top + 1.0,
             "just above its railings: " + std::to_string(above) + " m, the railings " + std::to_string(top) + " m");
         check(walker.getPace() == Walker::Pace::Cycle, "at 20 km/h");

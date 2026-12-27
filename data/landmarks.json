@@ -5,8 +5,8 @@
    118690.6,
    574881.3
   ],
-  "heading": 90.0,
-  "source": "Above the lookout tower, looking east: the point of the tower itself; src/Game.cpp starts the visitor just above its railings. Before 2026-11-17 the start of v1, on the ground beside the tower: RD 118701.4, 574883.8, heading 257.5."
+  "heading": 22.5,
+  "source": "Above the lookout tower, looking north-north-east (east until 2026-12-27): the point of the tower itself; src/Game.cpp starts the visitor just above its railings. Before 2026-11-17 the start of v1, on the ground beside the tower: RD 118701.4, 574883.8, heading 257.5."
  },
  "lookout_tower": {
   "rd": [

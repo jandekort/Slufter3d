@@ -236,8 +236,8 @@ the world's mesh to three.js and light it.
   (`slufter_material_runs`), not in its vertices. The page lays the pattern of the material over the colour
   of the face (`materials.jpg`), level along a wall and up the slope of a roof, worked out from where the
   face lies, so the models hold no texture coordinates. The dark of a pattern also counts as deep: the
-  light catches the edge of a brick or a tile. Far away a pattern blends into the plain colour. Glass is
-  drawn apart and mirrors the sky. A model gets a material by naming it with a colour, as in
+  light catches the edge of a brick or a tile. Far away a pattern blends into the plain colour. Glass is drawn apart: a pane is dark, as the room behind it, and mirrors a little of what is around it
+  (`PATTERNS.glass`), land seen straight on and sky seen from the side or from below. A model gets a material by naming it with a colour, as in
   `Color(0.60f, 0.29f, 0.21f, Material::Brick)`.
 - *The trees.* The mesh holds the trunk and the limbs of every tree, round and with bark that turns from
   grey-brown to orange higher up. The crown is not in the mesh: it is a few dozen sprays (`models/Spray.h`,
@@ -299,7 +299,7 @@ Deploying is simply committing `docs/` — GitHub Pages serves it directly; no s
 
 Walk with `W`/`S` or the arrow keys, turn with `A`/`D`, step sideways with `Q`/`E`, look around by dragging.
 Fly: mouse wheel or `Space`/`C` to rise or descend; `L` to land. `1`/`2` switch between walking speeds (Slow,
-20 km/h; Fast, 50 km/h). The visit starts on the lookout tower, just above its railings, looking east, and `R`
+20 km/h; Fast, 50 km/h). The visit starts on the lookout tower, just above its railings, looking north-north-east, and `R`
 returns there. Both land you there, as *Land* does: you stay on the tower until you walk off it, and then come
 down beside it. Landing over the tower ends there too, and lower than its railings the tower stops you like a
 wall. The panel is two rows. The first: *Up*, *Down* and *Land* (a tap on *Up* or *Down* is one step and

@@ -102,13 +102,13 @@ check(hud()[1] === "20", "sets out at 20 km/h");
 world.slufter_set_pace(0);
 world.slufter_step(1.0 / 60.0);
 const start = hud();
-check(start[5] === "118691" && start[6] === "574881" && start[8] === "90" && start[10] === "8",
-    "starts 8 m up, over the lookout tower at RD 118691, 574881, heading east");
+check(start[5] === "118691" && start[6] === "574881" && Math.abs(Number(start[8]) - 22.5) <= 0.5 && start[10] === "8",
+    "starts 8 m up, over the lookout tower at RD 118691, 574881, heading north-north-east: " + start[8]);
 run(3.0);
 check(hud()[10] === "8", "stands on the tower");
 world.slufter_set_controls(1.0, 0.0, 0.0, 0.0);
 run(5.0);
-check(Number(hud()[5]) - Number(start[5]) > 5, "walks off it to the east: " + hud()[5]);
+check(Number(hud()[6]) - Number(start[6]) > 5 && Number(hud()[5]) > Number(start[5]), "walks off it to the north-north-east: " + hud()[5] + ", " + hud()[6]);
 world.slufter_set_controls(0.0, 0.0, 0.0, 0.0);
 run(10.0);
 const before = hud();
