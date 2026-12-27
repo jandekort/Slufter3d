@@ -629,8 +629,10 @@ namespace
         ridgeTiles(b, ridge, tilesHalf);
         if (plan.m_chimney)
         {
-            const double u = -tilesHalf + 0.10;
-            b.mesh().addBox(b.point(u, 0.0, ridge + 0.08), site.m_axisLength, up, site.m_axisWidth, Vec3(0.28, 0.38, 0.28), obBrick);
+            // Its outer face stands just past the end of the tiles, where the thatch of the end still lies high
+            // enough to hold it; further out it would hang over the slope. Its foot goes down into the thatch
+            const double u = -tilesHalf + 0.25;
+            b.mesh().addBox(b.point(u, 0.0, ridge + 0.03), site.m_axisLength, up, site.m_axisWidth, Vec3(0.28, 0.43, 0.28), obBrick);
             b.mesh().addBox(b.point(u, 0.0, ridge + 0.49), site.m_axisLength, up, site.m_axisWidth, Vec3(0.31, 0.03, 0.31),
                 obBrick.scaled(0.8f));
             b.mesh().addBox(b.point(u, 0.0, ridge + 0.58), site.m_axisLength, up, site.m_axisWidth, Vec3(0.10, 0.06, 0.10), obSteel);

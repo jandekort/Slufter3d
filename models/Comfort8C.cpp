@@ -343,7 +343,7 @@ namespace
             m.handle(Side::Back, door - c8Bar - 0.10);
             m.brick(Side::Back, door + 0.5 * c8Bar, group.m_a1 - 0.5 * c8Bar, 0.0, c8Rail - c8Bar, -c8Reveal + 0.012);
             m.lights(Side::Back, { door, door + light, door + 2.0 * light, group.m_a1 }, c8Rail, c8Soffit);
-            b.downpipe(Side::Back, fromExtension(0.55), c8White);
+            b.downpipe(Side::Back, fromExtension(0.55), c8White, false);
             m.paving(Side::Back, group.m_a0 - 0.10, door + 0.30, 1.00, 0.10, c8Paving);
             outshot(b, m, paint);
         }
