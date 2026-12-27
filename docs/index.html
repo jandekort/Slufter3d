@@ -54,6 +54,9 @@
     #panel button:only-child { border-radius: 6px; border-left: 1px solid rgba(255, 255, 255, 0.7); }
     /* What is not needed all the time lies under Settings: one row of buttons per choice, one of them on */
     #panel .choice button { padding: 6px 8px; }
+    /* The weather and the lens share a line, clearly apart; on a phone each has its own line */
+    #panel .row.pair { gap: 20px; }
+    @media (max-width: 820px) { #panel .row.pair { flex-direction: column; gap: 8px; } }
     #settings { display: flex; flex-direction: column; gap: 8px; }
     #settings[hidden] { display: none; }
     #panel input { width: 2.9em; padding-left: 5px; padding-right: 5px; text-align: center; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
@@ -67,6 +70,7 @@
     @media (pointer: coarse) { .pad { display: flex; bottom: max(5%, 62px); } #help { display: none; }
                                #top { flex-direction: column; gap: 8px; left: 10px; right: 10px; }
                                #bar { flex-direction: column; }
+                               #panel .row.pair { flex-direction: column; gap: 8px; }
                                #info { align-self: flex-end; }
                                #credit { font-size: 9.5px; }   /* the credits stay under the round buttons */
                                /* buttons about 40 px high for a finger; 16 px text keeps iOS from zooming
@@ -106,14 +110,15 @@
             <span class="group"><button id="tiles" title="show the tiles on the ground (G)">Tiles</button></span>
             <span class="group"><button id="aerial" title="show the aerial photograph on the ground (P)">Aerial</button></span>
         </div>
-        <div class="row choice" data-choice="weather">
-            <button data-value="day">Day</button><button data-value="fog">Fog</button><button
-                data-value="overcast">Overcast</button><button data-value="bluehour">Evening</button>
-        </div>
-        <div class="row choice" data-choice="lens">
-            <button data-value="68">Wide</button><button data-value="46.4">28 mm</button><button
-                data-value="37.8">35 mm</button><button data-value="27">50 mm</button><button
-                data-value="19.5">70 mm</button><button data-value="13.7">100 mm</button>
+        <div class="row pair">
+            <div class="row choice" data-choice="weather">
+                <button data-value="day">Day</button><button data-value="fog">Fog</button><button
+                    data-value="overcast">Overcast</button><button data-value="bluehour">Evening</button>
+            </div>
+            <div class="row choice" data-choice="lens">
+                <button data-value="68">Wide</button><button data-value="37.8">35 mm</button><button
+                    data-value="19.5">70 mm</button><button data-value="13.7">100 mm</button>
+            </div>
         </div>
     </div>
 </div>
