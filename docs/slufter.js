@@ -37,8 +37,10 @@ import { Sky } from "three/addons/objects/Sky.js";
     // blade at its foot [m], more further away so that it stays about a pixel wide
     // A tuft has the colour of the ground it stands on: of the photograph, or, when that is not shown, of the
     // mesh, and then the drawn shadows fall on it as on the ground.
-    const GRASS = PHONE ? { side: 60, spacing: 0.6, blades: 8, height: [0.35, 0.85], width: 0.028 }
-        : { side: 104, spacing: 0.45, blades: 11, height: [0.35, 0.85], width: 0.022 };
+    // cover: the part of the places that have a tuft where the dunes are fully grown over, evenly spread
+    const GRASS = Object.assign({ cover: 0.8 },
+        PHONE ? { side: 60, spacing: 0.6, blades: 8, height: [0.35, 0.85], width: 0.028 }
+            : { side: 104, spacing: 0.45, blades: 11, height: [0.35, 0.85], width: 0.022 });
     // Photographs of sand and of dry grass from close by lie over the ground near the visitor: sand where the
     // aerial photograph is light (bare sand, shells, paving), grass where it is darker; without the aerial
     // photograph, sand where the mesh is the colour of sand. They only make the colours lighter and darker. strength: how much of that is taken over; again: each is laid a
@@ -619,6 +621,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 uGrass: { value: null }, uPhoto: cover.uPhoto0, uArea: { value: cover.uCoverArea.value[0] },
                 uDrawn: { value: drawn },          // the colours of the ground of the mesh
                 uPhotographed: { value: 0.0 },     // 1->the tufts take the colour of the photograph, 0->that of the mesh
+                uCover: { value: GRASS.cover },
                 uSunLight: grass.sunLight, uSkyLight: grass.skyLight,
                 uLight: { value: 1.0 / EXPOSURE }
             }, grade, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), THREE.UniformsUtils.clone(THREE.UniformsLib.lights)),
@@ -627,7 +630,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "#include <shadowmap_pars_vertex>\n" +
                 "uniform sampler2D uHeights; uniform vec3 uGrid; uniform vec2 uNodes; uniform vec2 uCentre;" +
                 "uniform float uSpacing; uniform float uSide; uniform float uReach; uniform vec2 uTall; uniform float uWidth;" +
-                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uDrawn; uniform float uPhotographed; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
+                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uDrawn; uniform float uPhotographed; uniform float uCover; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
                 "attribute vec4 blade;" +
                 "varying vec3 vColor; varying float vFogDepth;" +
                 // A number from 0 to 1 for a place, the same every time
@@ -652,7 +655,8 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "    vec2 at = (place - uArea.xy) / (uArea.zw - uArea.xy);" +
                 "    float thick = at == clamp(at, 0.0, 1.0) ? textureLod(uGrass, at, 0.0).r : 0.0;" +
                 "    float fade = (1.0 - smoothstep(0.65 * uReach, uReach, distance(place, uCentre))) * uLow;" +
-                "    if (fade <= 0.0 || thick < 0.08 + 0.84 * r3) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }" +
+                // A place has a tuft by chance, the same every time: the thinner the grass, the fewer
+                "    if (fade <= 0.0 || thick < 0.08 + 0.84 * r3 || chance(cell + 33.7) >= uCover) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }" +
                 "    float t = position.y;" +
                 "    float tall = mix(uTall.x, uTall.y, r4) * (0.6 + 0.4 * thick) * blade.z * (0.35 + 0.65 * fade);" +
                 "    float turn = blade.x + 6.2832 * r3;" +
@@ -1143,7 +1147,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 (flying ? f[10] + " m above the " : "on the ") + f[9] + " &middot; ground " + f[7] + " m NAP<br>" +
                 "heading " + compass + " &middot; RD " + f[5] + ", " + f[6];
             hud.house.innerHTML = f[2] !== "0" && f[2] !== ""
-                ? "<b>" + f[2] + "</b><br>type " + f[3] + (f[3] !== f[4] ? "<br>drawn as " + f[4] : "")
+                ? f[2] + ", type " + f[3] + (f[3] !== f[4] ? ", drawn as " + f[4] : "")
                 : "";
 
             window.slufterFrames = (window.slufterFrames || 0) + 1;

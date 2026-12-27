@@ -211,7 +211,8 @@ the world's mesh to three.js and light it.
   the visitor: some ten thousand places in a square of 47 m a side (fewer on a phone), a little ahead of him.
   The graphics card works out for every place where it lies, how high the ground is (the page hands it the
   heights of the 3 m grid, `slufter_node_heights`) and whether grass grows there, so nothing is computed when
-  the visitor walks. Grass grows where `data/ground_grass.png` says the dunes are grown over. A tuft has the colour of the ground it stands on, so the grass does not end in a line: of the
+  the visitor walks. Grass grows where `data/ground_grass.png` says the dunes are grown over, on 80% of the
+  places there, evenly spread (`GRASS.cover`). A tuft has the colour of the ground it stands on, so the grass does not end in a line: of the
   photograph where that lies, else of the mesh (`slufter_node_colors`), and then the drawn shadows fall on it
   as on the ground. The tufts sway in the wind and fade out above some 10 m of altitude.
 - *Close by.* Within some 80 m of the visitor fine detail is laid over the ground: the texture of sand where
