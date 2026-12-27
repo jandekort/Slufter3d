@@ -17,13 +17,13 @@ namespace
 {
     const Shape shape6L = { 2.55, 0.65, degrees(47.0), 0.55, 0.55, 0.10, 1.0, 1.0 };
     const Paint paint6L = {
-        Color(0.62f, 0.31f, 0.23f),   // red brick
+        Color(0.62f, 0.31f, 0.23f, Material::Brick),   // red brick
         Color(0.92f, 0.91f, 0.86f),   // white plinth
-        Color(0.40f, 0.35f, 0.29f),   // thatch, down to the eaves
-        Color(0.40f, 0.35f, 0.29f),
-        Color(0.62f, 0.31f, 0.23f),
+        Color(0.40f, 0.35f, 0.29f, Material::Thatch),   // thatch, down to the eaves
+        Color(0.40f, 0.35f, 0.29f, Material::Thatch),
+        Color(0.62f, 0.31f, 0.23f, Material::Brick),
         Color(0.94f, 0.93f, 0.88f),   // white frames
-        Color(0.34f, 0.41f, 0.46f),
+        Color(0.34f, 0.41f, 0.46f, Material::Glass),
         Color(0.33f, 0.35f, 0.37f),   // grey door
         Color(0.24f, 0.24f, 0.25f),   // dark shutters
         Color(0.16f, 0.17f, 0.18f) };

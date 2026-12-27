@@ -489,6 +489,40 @@ int main(int argc, char** argv)
             }
             check(withSeason == 0 || withSeason == trees, std::to_string(withSeason) + " trees have the colour of their crown");
         }
+        { // What the triangles are made of: runs that begin on a triangle and follow each other; the land is plain,
+          // the houses have brick, tiles and glass, the trees bark
+            const std::vector<MaterialRun>& runs = mesh.getRuns();
+            bool sound = !runs.empty() && runs.front().first == 0 && runs.front().material == (std::uint32_t) Material::Plain;
+            std::vector<size_t> vertices((size_t) Material::Glass + 1, 0);
+            for (size_t k = 0; k < runs.size() && sound; ++k)
+            {
+                const size_t end = k + 1 < runs.size() ? runs[k + 1].first : mesh.vertexCount();
+                sound = runs[k].first % 3 == 0 && runs[k].first < end && runs[k].material < vertices.size()
+                    && (k == 0 || runs[k].material != runs[k - 1].material);
+                if (sound)
+                {
+                    vertices[runs[k].material] += end - runs[k].first;
+                }
+            }
+            const size_t treesFrom = mesh.vertexCount() - scene.flatVertexCount() - scene.treeVertexCount();
+            bool barkInTrees = true;
+            bool landPlain = true;
+            for (size_t k = 0; k < runs.size() && sound; ++k)
+            {
+                const bool inTrees = runs[k].first >= treesFrom && runs[k].first < treesFrom + scene.treeVertexCount();
+                barkInTrees = barkInTrees && ((runs[k].material == (std::uint32_t) Material::Bark) == inTrees);
+                landPlain = landPlain && (runs[k].first >= scene.groundVertexCount() + scene.seaVertexCount() || runs[k].material == 0);
+            }
+            check(sound && barkInTrees && landPlain && vertices[(size_t) Material::Brick] > 0
+                && vertices[(size_t) Material::RoofTile] > 0 && vertices[(size_t) Material::Thatch] > 0
+                && vertices[(size_t) Material::Boards] > 0 && vertices[(size_t) Material::Slate] > 0
+                && vertices[(size_t) Material::Glass] > 0 && vertices[(size_t) Material::Bark] == scene.treeVertexCount(),
+                "every triangle has a material: " + std::to_string(runs.size()) + " runs, brick "
+                + std::to_string(vertices[(size_t) Material::Brick]) + ", tiles " + std::to_string(vertices[(size_t) Material::RoofTile])
+                + ", thatch " + std::to_string(vertices[(size_t) Material::Thatch]) + ", boards " + std::to_string(vertices[(size_t) Material::Boards])
+                + ", slate " + std::to_string(vertices[(size_t) Material::Slate]) + ", glass " + std::to_string(vertices[(size_t) Material::Glass])
+                + " vertices");
+        }
         { // The crowns are sprays: every tree has some, each a card of a sound size that faces outwards
             const std::vector<Spray>& sprays = scene.getSprays();
             bool sound = true;

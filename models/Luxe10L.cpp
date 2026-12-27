@@ -27,13 +27,13 @@ namespace
 {
     const Shape shape10L = { 3.00, 0.50, degrees(49.0), 0.35, 0.30, 0.15, 0.0, 1.0 };
     const Paint paint10L = {
-        Color(0.11f, 0.11f, 0.12f),   // black boarding on the long walls
+        Color(0.11f, 0.11f, 0.12f, Material::Boards),   // black boarding on the long walls
         Color(0.84f, 0.83f, 0.78f),   // pale plinth
-        Color(0.17f, 0.18f, 0.20f),   // black tiles
-        Color(0.17f, 0.18f, 0.20f),
-        Color(0.47f, 0.25f, 0.20f),   // red-brown brick gables
+        Color(0.17f, 0.18f, 0.20f, Material::RoofTile),   // black tiles
+        Color(0.17f, 0.18f, 0.20f, Material::RoofTile),
+        Color(0.47f, 0.25f, 0.20f, Material::Brick),   // red-brown brick gables
         Color(0.94f, 0.93f, 0.88f),   // white verge boards and frames
-        Color(0.32f, 0.38f, 0.42f),
+        Color(0.32f, 0.38f, 0.42f, Material::Glass),
         Color(0.22f, 0.25f, 0.27f),   // dark grey doors
         Color(0.22f, 0.23f, 0.25f),   // dark grey shutters
         Color(0.11f, 0.11f, 0.12f) }; // black vents

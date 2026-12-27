@@ -45,13 +45,13 @@ namespace
     // Off the overcast 16.38.08 and 16.38.50, brightened until their white frames are white; the tiles off 17.11.53,
     // the most common colour, as dark against the brick as there
     const Paint paint6C = {
-        Color(0.64f, 0.64f, 0.62f),   // light grey brick
-        Color(0.47f, 0.47f, 0.46f),   // the darker courses at the foot of the wall
-        Color(0.38f, 0.32f, 0.28f),   // brown tiles
-        Color(0.38f, 0.32f, 0.28f),
-        Color(0.33f, 0.40f, 0.47f),   // slate of the gables
+        Color(0.64f, 0.64f, 0.62f, Material::Brick),   // light grey brick
+        Color(0.47f, 0.47f, 0.46f, Material::Brick),   // the darker courses at the foot of the wall
+        Color(0.38f, 0.32f, 0.28f, Material::RoofTile),   // brown tiles
+        Color(0.38f, 0.32f, 0.28f, Material::RoofTile),
+        Color(0.33f, 0.40f, 0.47f, Material::Slate),   // slate of the gables
         Color(0.12f, 0.20f, 0.32f),   // navy boards along eaves and verges
-        Color(0.30f, 0.36f, 0.42f),
+        Color(0.30f, 0.36f, 0.42f, Material::Glass),
         Color(0.10f, 0.16f, 0.27f),   // navy front doors
         Color(0.29f, 0.35f, 0.41f),
         Color(0.16f, 0.16f, 0.17f) }; // flues

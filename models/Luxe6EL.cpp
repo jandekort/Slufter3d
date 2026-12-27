@@ -37,13 +37,13 @@ namespace
 
     const Shape shape6EL = { 2.70, 0.60, degrees(54.0), 0.50, 0.35, 0.17, 0.60, 0.40 };
     const Paint paint6EL = {
-        Color(0.60f, 0.29f, 0.21f),   // red brick
+        Color(0.60f, 0.29f, 0.21f, Material::Brick),   // red brick
         Color(0.90f, 0.88f, 0.81f),   // white plinth
-        Color(0.66f, 0.21f, 0.15f),   // red tiles at the foot of the roof
-        Color(0.37f, 0.32f, 0.27f),   // thatch
-        Color(0.19f, 0.21f, 0.25f),   // dark blue-grey cladding
+        Color(0.66f, 0.21f, 0.15f, Material::RoofTile),   // red tiles at the foot of the roof
+        Color(0.37f, 0.32f, 0.27f, Material::Thatch),   // thatch
+        Color(0.19f, 0.21f, 0.25f, Material::Boards),   // dark blue-grey cladding
         Color(0.94f, 0.93f, 0.88f),   // white boards and frames
-        Color(0.36f, 0.44f, 0.50f),
+        Color(0.36f, 0.44f, 0.50f, Material::Glass),
         Color(0.30f, 0.36f, 0.40f),
         Color(0.20f, 0.20f, 0.21f),   // dark shutters
         Color(0.10f, 0.10f, 0.11f) };

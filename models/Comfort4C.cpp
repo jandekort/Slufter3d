@@ -51,13 +51,13 @@ namespace
         c4Overhang, c4Overhang, c4Fascia, 0.0, 1.0 };
     // Off the overcast Type_4C_c, brightened until its white frames are white; the roof in its dark version
     const Paint paint4C = {
-        Color(0.70f, 0.68f, 0.62f),   // light beige-grey brick
-        Color(0.50f, 0.48f, 0.43f),   // the darker courses at the foot of the wall
-        Color(0.30f, 0.28f, 0.28f),   // dark tiles
-        Color(0.30f, 0.28f, 0.28f),
-        Color(0.24f, 0.35f, 0.37f),   // green slate of the gables
+        Color(0.70f, 0.68f, 0.62f, Material::Brick),   // light beige-grey brick
+        Color(0.50f, 0.48f, 0.43f, Material::Brick),   // the darker courses at the foot of the wall
+        Color(0.30f, 0.28f, 0.28f, Material::RoofTile),   // dark tiles
+        Color(0.30f, 0.28f, 0.28f, Material::RoofTile),
+        Color(0.24f, 0.35f, 0.37f, Material::Slate),   // green slate of the gables
         Color(0.15f, 0.25f, 0.31f),   // dark petrol boards along eaves and verges
-        Color(0.30f, 0.36f, 0.42f),
+        Color(0.30f, 0.36f, 0.42f, Material::Glass),
         Color(0.17f, 0.30f, 0.27f),   // green doors
         Color(0.29f, 0.35f, 0.41f),
         Color(0.16f, 0.16f, 0.17f) }; // flues

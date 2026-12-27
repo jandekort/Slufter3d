@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# Slufter3D - draws the fine patterns of the materials of houses and trees: brick, roof tiles, thatch, boards,
+# slate and bark
+# Author: Jan de Kort
+# Created: 2026-12-27
+#
+# Usage: python3 tools/make_materials.py [--preview build/materials_preview.png]
+#
+# A model says of every face which colour it has and what it is made of (core/Material.h). The colour is how
+# the face looks from afar. Close by the page lays the pattern of its material over it: the courses of brick,
+# the rows of tiles. This script draws those patterns: docs/data/materials.jpg, a strip of grey squares of 512
+# pixels, one below the other, and docs/data/materials.json, which says which square is of which material and
+# how large it is on a wall.
+#   grey = how light the face is there, as a part of its colour: 128 is the colour itself, and the mean of
+#          every square is 128, so that a wall keeps its colour
+# A pattern lies on a face with its width level and its height up the wall or up the roof, repeats without a
+# seam, and is also read as relief: what is dark lies deep, so that the sun catches the edge of a brick.
+# The patterns are drawn, not photographed: made from random numbers with a fixed seed, so the same on every
+# run, and nobody's but ours.
+#
+# Needs: numpy, scipy, pillow
+import argparse
+import json
+import os
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "docs", "data")
+PICTURE = "materials.jpg"
+INDEX = "materials.json"
+
+TILE = 512              # pixels of one square
+FINE = 2                # drawn this many times larger, then made smaller: smooth edges
+SEED = 1971
+QUALITY = 90
+
+
+def grid():
+    """Across and up of every pixel of a square that is drawn FINE times too large, each from 0 to 1."""
+    n = TILE * FINE
+    at = (np.arange(n) + 0.5) / n
+    return np.meshgrid(at, at[::-1])
+
+
+def noise(random, rows, columns):
+    """Smooth random numbers around 0, about -1 to 1, with this many bumps up and across, without a seam."""
+    n = TILE * FINE
+    coarse = random.uniform(-1.0, 1.0, (rows, columns))
+    return ndimage.zoom(coarse, (n / rows, n / columns), order=3, mode="grid-wrap", grid_mode=True)
+
+
+def joint(part, width, soft):
+    """0 in the joint at the start of a part that runs from 0 to 1, 1 beyond it, with an edge this soft."""
+    return np.clip((np.minimum(part, 1.0 - part) - 0.5 * width) / soft + 0.5, 0.0, 1.0)
+
+
+def courses(random, u, v, across, up, shift):
+    """Blocks in courses, every other course shifted: the part of the way across and up within each block, and
+    a random number from -1 to 1 for each block."""
+    course = np.floor(v * up).astype(int)
+    along = u * across + shift * (course % 2)
+    block = np.floor(along).astype(int) % across
+    own = random.uniform(-1.0, 1.0, (up, across))
+    return along - np.floor(along), v * up - course, own[course, block]
+
+
+def brick(random):
+    # Bricks of 210 by 50 mm in joints of 10 mm: four bricks and sixteen courses
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 4, 16, 0.5)
+    mortar = joint(fu, 10.0 / 220.0, 0.012) * joint(fv, 10.0 / 62.5, 0.05)
+    face = 1.0 + 0.10 * own + 0.05 * noise(random, 64, 64) + 0.04 * noise(random, 256, 256)
+    return 0.74 + (face - 0.74) * mortar
+
+
+def roofTile(random):
+    # Pantiles: four across, three rows up the roof. A tile is a wave across, and its lower edge lies on the
+    # row below and shades it
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 4, 3, 0.0)
+    wave = 0.16 * np.cos(2.0 * np.pi * (fu - 0.3)) + 0.05 * np.cos(4.0 * np.pi * (fu - 0.3))
+    shade = 1.0 - 0.42 * np.clip((fv - 0.86) / 0.10, 0.0, 1.0)     # under the edge of the row above
+    lap = 1.0 - 0.30 * (1.0 - joint(fu, 0.035, 0.02))               # where a tile laps over its neighbour
+    return (1.0 + wave + 0.05 * own + 0.06 * (0.5 - fv) + 0.03 * noise(random, 128, 128)) * shade * lap
+
+
+def thatch(random):
+    # Reed runs down the roof: fine across, long up, and in layers
+    u, v = grid()
+    reed = 0.10 * noise(random, 6, 256) + 0.07 * noise(random, 16, 512) + 0.05 * noise(random, 3, 48)
+    layer = v * 4.0 - np.floor(v * 4.0)
+    return 1.0 + reed + 0.05 * noise(random, 8, 8) - 0.10 * np.clip((layer - 0.9) / 0.1, 0.0, 1.0)
+
+
+def boards(random):
+    # Upright boards, six across, each with its own tone and grain, and a dark gap between them
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 6, 1, 0.0)
+    grain = 0.05 * noise(random, 4, 256) + 0.03 * noise(random, 8, 512)
+    return (1.0 + 0.07 * own + grain) * (0.62 + 0.38 * joint(fu, 0.07, 0.04))
+
+
+def slate(random):
+    # Small slates, four across and six rows, every other row shifted; each lies on the row below
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 4, 6, 0.5)
+    shade = 1.0 - 0.30 * np.clip((fv - 0.88) / 0.10, 0.0, 1.0)
+    return (1.0 + 0.09 * own + 0.03 * noise(random, 128, 128)) * shade * (0.70 + 0.30 * joint(fu, 0.03, 0.02))
+
+
+def bark(random):
+    # Plates of bark, longer than wide, with dark cracks between them
+    plates = noise(random, 5, 14) + 0.5 * noise(random, 12, 40)
+    cracks = np.clip(np.abs(plates) / 0.22, 0.0, 1.0)
+    return (1.0 + 0.10 * noise(random, 10, 28) + 0.06 * noise(random, 32, 128)) * (0.55 + 0.45 * cracks)
+
+
+# material: its number in core/Material.h; size: of a square on the wall, across and up [m]; relief: how deep
+# the dark of the pattern lies, 0->flat
+LAYERS = [
+    {"name": "brick", "material": 1, "size_m": [0.88, 1.00], "relief": 1.0, "draw": brick},
+    {"name": "roof tile", "material": 2, "size_m": [0.92, 0.96], "relief": 1.6, "draw": roofTile},
+    {"name": "thatch", "material": 3, "size_m": [1.20, 1.60], "relief": 0.8, "draw": thatch},
+    {"name": "boards", "material": 4, "size_m": [0.84, 1.50], "relief": 1.0, "draw": boards},
+    {"name": "slate", "material": 5, "size_m": [0.80, 0.90], "relief": 0.8, "draw": slate},
+    {"name": "bark", "material": 6, "size_m": [0.70, 1.10], "relief": 1.4, "draw": bark},
+]
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Draws docs/data/materials.jpg, the patterns of the materials.")
+    parser.add_argument("--preview", help="also write the patterns next to each other, each twice across and up")
+    args = parser.parse_args()
+
+    random = np.random.default_rng(SEED)
+    squares = []
+    for layer in LAYERS:
+        fine = layer["draw"](random)
+        small = fine.reshape(TILE, FINE, TILE, FINE).mean(axis=(1, 3))
+        small = small / small.mean()        # a wall keeps its colour
+        squares.append(np.clip(np.rint(128.0 * small), 0, 255).astype(np.uint8))
+        print("  %-10s %.2f x %.2f m, from %.2f to %.2f of the colour" % (layer["name"], layer["size_m"][0], layer["size_m"][1],
+                                                                         small.min(), small.max()))
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray(np.vstack(squares), "L").save(os.path.join(OUT, PICTURE), quality=QUALITY)
+    index = {"file": PICTURE, "tile": TILE, "neutral": 128,
+             "layers": [{k: layer[k] for k in ("name", "material", "size_m", "relief")} for layer in LAYERS]}
+    with open(os.path.join(OUT, INDEX), "w") as f:
+        json.dump(index, f, indent=1)
+        f.write("\n")
+    print("docs/data/%s: %d squares, %d kB; docs/data/%s" % (PICTURE, len(squares), os.path.getsize(os.path.join(OUT, PICTURE)) // 1024, INDEX))
+    if args.preview:
+        os.makedirs(os.path.dirname(os.path.abspath(args.preview)), exist_ok=True)
+        Image.fromarray(np.hstack([np.tile(s, (2, 2)) for s in squares]), "L").save(args.preview)
+        print("preview:", args.preview)
+
+
+if __name__ == "__main__":
+    main()

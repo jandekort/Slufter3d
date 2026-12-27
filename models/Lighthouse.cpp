@@ -33,7 +33,7 @@ Lighthouse::Lighthouse()
     , m_segments(40)
     , m_red(0.78f, 0.15f, 0.12f)
     , m_white(0.95f, 0.95f, 0.93f)
-    , m_glass(0.55f, 0.65f, 0.70f)
+    , m_glass(0.55f, 0.65f, 0.70f, Material::Glass)
     , m_iron(0.20f, 0.21f, 0.23f)
     , m_dome(0.88f, 0.89f, 0.88f)
 {

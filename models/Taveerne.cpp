@@ -45,13 +45,13 @@ namespace
     const double tvTerrace = 6.0;       // depth of the paving before the front [m]
     const double tvPole = 9.0;          // height of the flagpole [m]
 
-    const Color tvWall(0.95f, 0.95f, 0.92f);        // white painted brick
-    const Color tvRoof(0.40f, 0.37f, 0.33f);        // weathered thatch
-    const Color tvCut(0.33f, 0.30f, 0.26f);         // its edge
+    const Color tvWall(0.95f, 0.95f, 0.92f, Material::Brick);        // white painted brick
+    const Color tvRoof(0.40f, 0.37f, 0.33f, Material::Thatch);        // weathered thatch
+    const Color tvCut(0.33f, 0.30f, 0.26f, Material::Thatch);         // its edge
     const Color tvFrame(0.86f, 0.72f, 0.22f);       // yellow frames
-    const Color tvGlass(0.24f, 0.27f, 0.30f);
+    const Color tvGlass(0.24f, 0.27f, 0.30f, Material::Glass);
     const Color tvDoor(0.30f, 0.22f, 0.17f);
-    const Color tvBrick(0.56f, 0.34f, 0.27f);       // the chimneys
+    const Color tvBrick(0.56f, 0.34f, 0.27f, Material::Brick);       // the chimneys
     const Color tvPaving(0.62f, 0.60f, 0.56f);      // the terrace
     const Color tvSteel(0.90f, 0.90f, 0.88f);       // the flagpole
     const Color tvFlag(0.85f, 0.87f, 0.92f);

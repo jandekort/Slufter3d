@@ -180,6 +180,18 @@ run(0.5);
 world.slufter_set_era(3);
 check(world.slufter_vertex_count() === verticesToday && world.slufter_goto(17) === 1, "today is back as it was");
 
+// What the triangles are made of: runs of a first vertex and a material, in order, from the first vertex on
+{
+    const runs = new Uint32Array(world.memory.buffer, world.slufter_material_runs(), 2 * world.slufter_material_run_count());
+    let sound = runs.length >= 2 && runs[0] === 0 && runs[1] === 0;
+    const seen = new Set();
+    for (let k = 0; k < runs.length; k += 2) {
+        sound = sound && runs[k] % 3 === 0 && runs[k] < world.slufter_vertex_count() && runs[k + 1] < 8 && (k === 0 || runs[k] > runs[k - 2]);
+        seen.add(runs[k + 1]);
+    }
+    check(sound && seen.size === 8, "every triangle has a material, and all eight are there: " + runs.length / 2 + " runs");
+}
+
 // The crowns of the trees are sprays, and the season shows in them: in the colours of the aerial photograph the
 // sprays are the same ones, less green, and some of them bare; the trunks and limbs in the mesh stay as they are
 {

@@ -14,6 +14,14 @@ Mesh::Mesh()
 
 void Mesh::addVertex(const Vec3& p, const Color& color, const Vec3& normal)
 {
+    // A triangle is of the material of its first corner
+    if (m_vertices.size() % 3 == 0 && (m_runs.empty() || m_runs.back().material != (std::uint32_t) color.material))
+    {
+        MaterialRun run;
+        run.first = (std::uint32_t) m_vertices.size();
+        run.material = (std::uint32_t) color.material;
+        m_runs.push_back(run);
+    }
     Vertex vertex;
     vertex.x = (float) p.x;
     vertex.y = (float) p.y;

@@ -37,13 +37,13 @@ namespace
     // The wall height is that of the wing, where the roof meets its walls; the ridge follows from it
     const Shape shape12L = { 1.62, 0.45, degrees(45.0), 0.42, 0.35, 0.18, 0.0, 1.0 };
     const Paint paint12L = {
-        Color(0.50f, 0.27f, 0.22f),   // red-brown brick of the tall part
+        Color(0.50f, 0.27f, 0.22f, Material::Brick),   // red-brown brick of the tall part
         Color(0.86f, 0.86f, 0.82f),   // light plinth
-        Color(0.66f, 0.22f, 0.16f),   // red tiles
-        Color(0.38f, 0.35f, 0.31f),   // thatch
-        Color(0.20f, 0.21f, 0.24f),   // dark boards of the street gable and the wing
+        Color(0.66f, 0.22f, 0.16f, Material::RoofTile),   // red tiles
+        Color(0.38f, 0.35f, 0.31f, Material::Thatch),   // thatch
+        Color(0.20f, 0.21f, 0.24f, Material::Boards),   // dark boards of the street gable and the wing
         Color(0.94f, 0.93f, 0.88f),   // white boards, and the frames in the brick
-        Color(0.36f, 0.44f, 0.50f),
+        Color(0.36f, 0.44f, 0.50f, Material::Glass),
         Color(0.18f, 0.20f, 0.23f),   // dark door
         Color(0.20f, 0.20f, 0.21f),
         Color(0.10f, 0.10f, 0.11f) }; // black vents

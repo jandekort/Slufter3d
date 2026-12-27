@@ -46,20 +46,20 @@ namespace
     const double obTileJoint = 0.01872; // between two ridge tiles, which lie end to end [m]
     const double obTileEnd = 0.09;      // the straight part of an end tile, before it curves down [m]
 
-    const Color obWall(0.95f, 0.95f, 0.92f);        // white painted brick
+    const Color obWall(0.95f, 0.95f, 0.92f, Material::Brick);        // white painted brick
     const Color obFoot(0.17f, 0.17f, 0.17f);        // black foot
-    const Color obRoof(0.44f, 0.40f, 0.36f);        // weathered thatch
-    const Color obCut(0.36f, 0.32f, 0.28f);         // cut edge of the thatch
+    const Color obRoof(0.44f, 0.40f, 0.36f, Material::Thatch);        // weathered thatch
+    const Color obCut(0.36f, 0.32f, 0.28f, Material::Thatch);         // cut edge of the thatch
     const Color obFrame(0.33f, 0.23f, 0.18f);       // dark brown frames
-    const Color obGlass(0.24f, 0.27f, 0.30f);
-    const Color obTiles(0.84f, 0.53f, 0.38f);       // orange ridge tiles
+    const Color obGlass(0.24f, 0.27f, 0.30f, Material::Glass);
+    const Color obTiles(0.84f, 0.53f, 0.38f, Material::RoofTile);       // orange ridge tiles
     const Color obSlit(0.30f, 0.31f, 0.33f);
     const Color obLamp(0.92f, 0.92f, 0.90f);
     const Color obStepTile(0.66f, 0.42f, 0.36f);    // red tiles of the doorstep
-    const Color obStepBrick(0.52f, 0.30f, 0.25f);   // the darker bricks round them
+    const Color obStepBrick(0.52f, 0.30f, 0.25f, Material::Brick);   // the darker bricks round them
     const Color obStepJoint(0.40f, 0.30f, 0.27f);
     const Color obPaving(0.55f, 0.55f, 0.54f);      // grey concrete tiles of the terraces
-    const Color obBrick(0.56f, 0.34f, 0.27f);       // the chimney
+    const Color obBrick(0.56f, 0.34f, 0.27f, Material::Brick);       // the chimney
     const Color obSteel(0.74f, 0.74f, 0.72f);       // door handle, the vent in the wall
 
     double tanOf(double angle) { return std::tan(degrees(angle)); }

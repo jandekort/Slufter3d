@@ -59,19 +59,19 @@ namespace
     const double krDormerLong = 2.60;   // width of the windows of a dormer on a long side (AHN: a bump of about 2.5 m)
     const double krDormerEnd = 2.00;    // and on an end (photo _b)
 
-    const Color krWhite(0.95f, 0.95f, 0.94f);       // painted brick, white frames
-    const Color krThatch(0.32f, 0.31f, 0.27f);      // _b (0.31, 0.32, 0.34), _c (0.32, 0.31, 0.33), _d (0.29, 0.29, 0.26); less blue, as the world lights it bluer
+    const Color krWhite(0.95f, 0.95f, 0.94f, Material::Brick);       // painted brick, white frames
+    const Color krThatch(0.32f, 0.31f, 0.27f, Material::Thatch);      // _b (0.31, 0.32, 0.34), _c (0.32, 0.31, 0.33), _d (0.29, 0.29, 0.26); less blue, as the world lights it bluer
     // _b (0.73, 0.47, 0.38), _c (0.68, 0.42, 0.36), _d (0.78, 0.48, 0.37), taken down by 0.72: the photographs are
     // overcast, and in the sun of the world the tiles, which face the sky, came out that much too bright beside the walls
-    const Color krTiles(0.54f, 0.33f, 0.26f);
+    const Color krTiles(0.54f, 0.33f, 0.26f, Material::RoofTile);
     const Color krSoffit(0.22f, 0.22f, 0.22f);
     const Color krBracket(0.12f, 0.12f, 0.12f);
     const Color krFrame(0.18f, 0.26f, 0.22f);       // dark green frames, _b and _c
     const Color krGreen(0.30f, 0.38f, 0.35f);       // the doors of the lean-to, _d
-    const Color krGlass(0.24f, 0.27f, 0.30f);
+    const Color krGlass(0.24f, 0.27f, 0.30f, Material::Glass);
     const Color krRed(0.62f, 0.16f, 0.14f);         // the front door, _d
     const Color krLeanRoof(0.42f, 0.44f, 0.47f);    // grey roof of the lean-to, _c and _d
-    const Color krChimney(0.57f, 0.53f, 0.55f);     // _b
+    const Color krChimney(0.57f, 0.53f, 0.55f, Material::Brick);     // _b
 
     double tanDegrees(double degrees) { return std::tan(degrees * 3.14159265358979323846 / 180.0); }
 

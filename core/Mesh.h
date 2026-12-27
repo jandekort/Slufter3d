@@ -23,17 +23,26 @@ struct Vertex
     std::uint16_t nv = 0;
 };
 
+// Struct MaterialRun: from this vertex on, until the next run, the triangles are of this material
+struct MaterialRun
+{
+    std::uint32_t first = 0;
+    std::uint32_t material = 0;     // a Material
+};
+
 // Class Mesh
 // A triangle is three vertices in a row. The mesh holds no light: the page lights it, with the sun and the sky,
 // and blends colour and normal of a triangle's corners across it. A world is millions of vertices, so a vertex
-// is kept small: its normal takes four bytes instead of twelve.
+// is kept small: its normal takes four bytes instead of twelve, and what a triangle is made of is not in its
+// vertices but in a short list of runs, since a wall or a roof is many triangles of one material in a row. A
+// triangle is of the material of the colour of its first corner.
 class Mesh
 {
 public:
     Mesh();
 
     // Mutator
-    void clear() { m_vertices.clear(); }
+    void clear() { m_vertices.clear(); m_runs.clear(); }
     // The face looks the way outward points to
     void addTriangle(const Vec3& a, const Vec3& b, const Vec3& c, const Color& color, const Vec3& outward);
     void addQuad(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const Color& color, const Vec3& outward);
@@ -52,6 +61,7 @@ public:
     const Vertex* data() const { return m_vertices.data(); }
     size_t vertexCount() const { return m_vertices.size(); }
     static size_t bytesPerVertex() { return sizeof(Vertex); }
+    const std::vector<MaterialRun>& getRuns() const { return m_runs; }
     // A unit normal as two numbers of 16 bits: the sphere folded onto a square (an octahedral map), exact to
     // about 0.00005. The page unfolds it the same way.
     static void packNormal(const Vec3& normal, std::uint16_t& nu, std::uint16_t& nv);
@@ -61,4 +71,5 @@ private:
     void addVertex(const Vec3& p, const Color& color, const Vec3& normal);
 
     std::vector<Vertex> m_vertices;
+    std::vector<MaterialRun> m_runs;
 };

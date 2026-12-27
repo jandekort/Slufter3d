@@ -185,6 +185,18 @@ SLUFTER_EXPORT(slufter_vertices) const Vertex* slufter_vertices()
     return game().getScene().getMesh().data();
 }
 
+// What the triangles of the mesh are made of: runs of two unsigned numbers of 32 bits, the first vertex of the
+// run and its Material (core/Material.h); a run lasts until the next one begins
+SLUFTER_EXPORT(slufter_material_run_count) int slufter_material_run_count()
+{
+    return (int) game().getScene().getMesh().getRuns().size();
+}
+
+SLUFTER_EXPORT(slufter_material_runs) const MaterialRun* slufter_material_runs()
+{
+    return game().getScene().getMesh().getRuns().data();
+}
+
 // The crowns of the trees are not in the mesh: they are sprays, ends of branches, that the page draws as cards
 // with a picture of twigs and needles. A spray is sixteen floats, see models/Spray.h
 SLUFTER_EXPORT(slufter_spray_count) int slufter_spray_count()

@@ -39,11 +39,11 @@ namespace
     const double chGutter = 0.07;           // half the width of the gutter [m]
     const double chPipe = 0.04;             // half the width of the downpipe [m]
 
-    const Color chWall(0.66f, 0.50f, 0.30f);        // ochre brown
+    const Color chWall(0.66f, 0.50f, 0.30f, Material::Boards);        // ochre brown
     const Color chRoofTop(0.20f, 0.21f, 0.23f);     // dark roofing
     const Color chBoard(0.84f, 0.82f, 0.76f);       // the pale board along the edge of the roof
     const Color chFrame(0.33f, 0.22f, 0.15f);       // dark brown frames
-    const Color chGlass(0.22f, 0.25f, 0.28f);
+    const Color chGlass(0.22f, 0.25f, 0.28f, Material::Glass);
     const Color chDoor(0.42f, 0.29f, 0.19f);        // the door leaf, a little lighter than its frame
     const Color chZinc(0.62f, 0.64f, 0.66f);        // gutter and downpipe
     const Color chSteel(0.74f, 0.74f, 0.72f);

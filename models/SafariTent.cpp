@@ -39,7 +39,7 @@ namespace
         Color(0.31f, 0.32f, 0.29f),   // its underside
         Color(0.72f, 0.58f, 0.43f),
         Color(0.60f, 0.41f, 0.25f),   // round timber of the frame
-        Color(0.25f, 0.28f, 0.30f),   // clear plastic windows
+        Color(0.25f, 0.28f, 0.30f, Material::Glass),   // clear plastic windows
         Color(0.14f, 0.12f, 0.11f),   // open door
         Color(0.79f, 0.67f, 0.47f),   // planks of the deck
         Color(0.72f, 0.73f, 0.72f) }; // steel flue

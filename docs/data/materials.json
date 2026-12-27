@@ -1,0 +1,61 @@
+{
+ "file": "materials.jpg",
+ "tile": 512,
+ "neutral": 128,
+ "layers": [
+  {
+   "name": "brick",
+   "material": 1,
+   "size_m": [
+    0.88,
+    1.0
+   ],
+   "relief": 1.0
+  },
+  {
+   "name": "roof tile",
+   "material": 2,
+   "size_m": [
+    0.92,
+    0.96
+   ],
+   "relief": 1.6
+  },
+  {
+   "name": "thatch",
+   "material": 3,
+   "size_m": [
+    1.2,
+    1.6
+   ],
+   "relief": 0.8
+  },
+  {
+   "name": "boards",
+   "material": 4,
+   "size_m": [
+    0.84,
+    1.5
+   ],
+   "relief": 1.0
+  },
+  {
+   "name": "slate",
+   "material": 5,
+   "size_m": [
+    0.8,
+    0.9
+   ],
+   "relief": 0.8
+  },
+  {
+   "name": "bark",
+   "material": 6,
+   "size_m": [
+    0.7,
+    1.1
+   ],
+   "relief": 1.4
+  }
+ ]
+}

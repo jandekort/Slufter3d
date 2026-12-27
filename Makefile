@@ -21,7 +21,7 @@ INCLUDES := -Icore -Imodels -Isrc
 WASM_FLAGS := -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
 	-sSTANDALONE_WASM --no-entry -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728
 
-.PHONY: all test wasm smoke serve houses trees oldpark world sprays aerial textures clean
+.PHONY: all test wasm smoke serve houses trees oldpark world sprays materials aerial textures clean
 
 all: test wasm
 
@@ -71,11 +71,16 @@ textures:
 sprays:
 	python3 tools/make_sprays.py
 
+# The patterns of brick, tiles, thatch, boards, slate and bark: drawn, not fetched
+materials:
+	python3 tools/make_materials.py
+
 world:
 	python3 tools/make_terrain.py
 	python3 tools/pack_world.py
 	python3 tools/pack_ground.py
 	python3 tools/make_sprays.py
+	python3 tools/make_materials.py
 
 clean:
 	rm -rf build

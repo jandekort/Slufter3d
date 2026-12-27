@@ -62,6 +62,13 @@ import { Sky } from "three/addons/objects/Sky.js";
     // over these distances [m]; shadow: the same for the shadow a crown casts
     const SPRAYS = Object.assign({ file: "data/tree_sprays.png", solid: [0.5, 0.2], over: [25.0, 220.0], shadow: 0.35 },
         PHONE ? { every: 2, larger: 1.25 } : { every: 1, larger: 1.0 });
+    // What a face is made of, see core/Material.h, and the patterns of the materials, see tools/make_materials.py.
+    // relief: how deep the dark of a pattern lies when it is black against white [m]; glass: how smooth the
+    // panes are and how strongly they mirror the sky
+    const MATERIALS = 8;
+    const BARK = 6;
+    const GLASS = 7;
+    const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.6 } };
     const CELL = { ground: 480.0, objects: 120.0, trees: 120.0, flat: 240.0 };
     // Weather. fog: distance over which the land fades into the haze [m], null->as the world says;
     // haze: its colour on the screen; sky and ground: the light from above and from below on the day's scale;
@@ -426,7 +433,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             mirrored.dispose();
         }
         mirrored = target;
-        [materials.sea, materials.water].forEach(function (material) {
+        [materials.sea, materials.water, materials.glass].forEach(function (material) {
             material.envMap = target.texture;
             material.needsUpdate = true;
         });
@@ -458,8 +465,51 @@ import { Sky } from "three/addons/objects/Sky.js";
         uTileSize: { value: 1.0 },                                // [m]
         uTileContrast: { value: 0.0 },                            // 0->no tiles
         uTileFade: { value: new THREE.Vector2(TILES_FADE[0], TILES_FADE[1]) } };
-    function finish(material, tiles, cards) {
+    // The patterns of the materials: one picture with a layer for each, none until it has come in. Of every
+    // material: its layer, or -1; the size of its pattern on a wall, across and up [m]; how deep its relief is
+    const pattern = { uMaterials: { value: null }, uPatterns: { value: 0.0 },
+        uLayerOf: { value: new Array(MATERIALS).fill(-1.0) },
+        uSizeOf: { value: Array.from({ length: MATERIALS }, function () { return new THREE.Vector2(1.0, 1.0); }) },
+        uReliefOf: { value: new Array(MATERIALS).fill(0.0) } };
+    function finish(material, tiles, cards, patterned) {
         material.onBeforeCompile = function (shader) {
+            if (patterned) {
+                Object.assign(shader.uniforms, pattern);
+                shader.vertexShader = shader.vertexShader
+                    .replace("#include <common>", "#include <common>\nattribute float kind; varying float vKind; varying vec3 vWorld; varying vec3 vFacing;")
+                    .replace("#include <project_vertex>", "#include <project_vertex>\nvKind = kind; vWorld = position; vFacing = normal;");
+                shader.fragmentShader = shader.fragmentShader
+                    .replace("#include <common>", "#include <common>\n" +
+                        "uniform sampler2DArray uMaterials; uniform float uPatterns; uniform float uLayerOf[" + MATERIALS + "];" +
+                        "uniform vec2 uSizeOf[" + MATERIALS + "]; uniform float uReliefOf[" + MATERIALS + "];" +
+                        "varying float vKind; varying vec3 vWorld; varying vec3 vFacing;")
+                    // Where a spot lies in the pattern of its material: across is level along the face, up is up
+                    // the wall or up the roof. Bark goes round a trunk, so it is laid on from one side
+                    .replace("#include <color_fragment>", "#include <color_fragment>\n" +
+                        "int made = int(vKind + 0.5);" +
+                        "float layer = uPatterns > 0.0 ? uLayerOf[made] : -1.0;" +
+                        "vec2 patternAt = vec2(0.0);" +
+                        "if (layer >= 0.0) {" +
+                        "    vec3 facing = normalize(vFacing);" +
+                        "    vec3 level = abs(facing.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), facing));" +
+                        "    vec3 rise = cross(facing, level);" +
+                        "    patternAt = (made == " + BARK + " ? vec2(0.8 * vWorld.x + 0.6 * vWorld.z, vWorld.y)" +
+                        "        : vec2(dot(vWorld, level), dot(vWorld, rise))) / uSizeOf[made];" +
+                        "    float light = texture(uMaterials, vec3(patternAt, layer)).r * (255.0 / 128.0);" +
+                        "    diffuseColor.rgb *= pow(light, 2.2);" +
+                        "}")
+                    // The dark of a pattern lies deep: the face turns a little towards where it gets lighter
+                    .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" +
+                        "if (layer >= 0.0 && uReliefOf[made] > 0.0) {" +
+                        "    float here = texture(uMaterials, vec3(patternAt, layer)).r;" +
+                        "    vec2 deeper = (vec2(texture(uMaterials, vec3(patternAt + dFdx(patternAt), layer)).r," +
+                        "        texture(uMaterials, vec3(patternAt + dFdy(patternAt), layer)).r) - here) * uReliefOf[made];" +
+                        "    vec3 alongX = dFdx(-vViewPosition); vec3 alongY = dFdy(-vViewPosition);" +
+                        "    vec3 r1 = cross(alongY, normal); vec3 r2 = cross(normal, alongX);" +
+                        "    float det = dot(alongX, r1);" +
+                        "    normal = normalize(abs(det) * normal - sign(det) * (deeper.x * r1 + deeper.y * r2));" +
+                        "}");
+            }
             if (cards) {
                 shader.fragmentShader = shader.fragmentShader
                     // Far away a needle is thinner than a pixel: less solid counts as solid there
@@ -553,7 +603,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * vFogDepth));\n" +
                     "#endif");
         };
-        material.customProgramCacheKey = function () { return tiles ? "slufter land" : (cards ? "slufter cards" : "slufter"); };
+        material.customProgramCacheKey = function () { return tiles ? "slufter land" : (cards ? "slufter cards" : (patterned ? "slufter patterned" : "slufter")); };
         return material;
     }
     const sprayPicture = new THREE.TextureLoader().load(SPRAYS.file);
@@ -562,8 +612,11 @@ import { Sky } from "three/addons/objects/Sky.js";
     const materials = {
         ground: finish(new THREE.MeshLambertMaterial({ vertexColors: true }), true),
         // Houses, tents and towers have thin walls and roofs: both sides show
-        objects: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false),
-        trees: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false),
+        objects: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false, false, true),
+        trees: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false, false, true),
+        // Window panes mirror the sky, more so than still water: seen from the side they are all sky
+        glass: finish(new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 0.0,
+            roughness: PATTERNS.glass.roughness, ior: PATTERNS.glass.ior }), false),
         sprays: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: sprayPicture,
             alphaTest: SPRAYS.solid[0], shadowSide: THREE.DoubleSide }), false, true),
         // Roads and water lie flat on the land: nudged towards the eye, so that they never flicker against it
@@ -734,26 +787,41 @@ import { Sky } from "three/addons/objects/Sky.js";
     // by the first corner of every triangle, so that only what is in view is drawn. The corners of a triangle
     // are put in the order that makes it face the way its normals say. A piece is 21 bytes a vertex, and is let
     // go here as soon as the graphics card has it.
-    function pieces(world, from, count, cell) {
+    // made: true->every corner also gets the material of its triangle, and the glass comes apart from the rest
+    function pieces(world, from, count, cell, made) {
+        const runs = new Uint32Array(world.memory.buffer, world.slufter_material_runs(), 2 * world.slufter_material_run_count());
+        let run = 0;        // the run the triangle at hand lies in: the triangles come in the order of the runs
+        const kinds = made ? new Uint8Array(count / 3) : null;
         const floats = new Float32Array(world.memory.buffer, world.slufter_vertices() + VERTEX_BYTES * from, 7 * count);
         const shorts = new Uint16Array(world.memory.buffer, world.slufter_vertices() + VERTEX_BYTES * from, 14 * count);
         const triangles = count / 3;
         const keys = new Int32Array(triangles);
         const sizes = new Map();
         for (let t = 0; t < triangles; ++t) {
-            const key = cell > 0.0
+            let key = cell > 0.0
                 ? (Math.floor(floats[21 * t] / cell) + 1024) * 2048 + Math.floor(floats[21 * t + 2] / cell) + 1024 : 0;
+            if (made) {
+                while (run + 1 < runs.length / 2 && runs[2 * (run + 1)] <= from + 3 * t) {
+                    ++run;
+                }
+                kinds[t] = runs[2 * run + 1];
+                key = 2 * key + (kinds[t] === GLASS ? 1 : 0);
+            }
             keys[t] = key;
             sizes.set(key, (sizes.get(key) || 0) + 1);
         }
-        const made = new Map();
+        const cut = new Map();
         sizes.forEach(function (size, key) {
-            made.set(key, { position: new Float32Array(9 * size), color: new Uint8Array(9 * size),
-                normal: new Int16Array(9 * size), at: 0 });
+            cut.set(key, { position: new Float32Array(9 * size), color: new Uint8Array(9 * size),
+                normal: new Int16Array(9 * size), kind: made ? new Uint8Array(3 * size) : null,
+                glass: made && key % 2 === 1, at: 0 });
         });
         const n = new Float64Array(9);
         for (let t = 0; t < triangles; ++t) {
-            const piece = made.get(keys[t]);
+            const piece = cut.get(keys[t]);
+            if (made) {
+                piece.kind.fill(kinds[t], piece.at, piece.at + 3);
+            }
             // The normals, unfolded as Mesh::normalOf does
             for (let c = 0; c < 3; ++c) {
                 const u = shorts[14 * (3 * t + c) + 12] / 65535.0 * 2.0 - 1.0;
@@ -783,25 +851,28 @@ import { Sky } from "three/addons/objects/Sky.js";
                 }
             }
         }
-        return Array.from(made.values());
+        return Array.from(cut.values());
     }
     function release() {
         this.array = null;
     }
-    function part(world, from, count, cell, material, casts) {
+    function part(world, from, count, cell, material, casts, made) {
         const group = new THREE.Group();
         group.matrixAutoUpdate = false;
         if (count === 0) {
             return group;
         }
-        pieces(world, from, count, cell).forEach(function (piece) {
+        pieces(world, from, count, cell, made).forEach(function (piece) {
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute("position", new THREE.BufferAttribute(piece.position, 3).onUpload(release));
             geometry.setAttribute("color", new THREE.BufferAttribute(piece.color, 3, true).onUpload(release));
             geometry.setAttribute("normal", new THREE.BufferAttribute(piece.normal, 3, true).onUpload(release));
+            if (made) {
+                geometry.setAttribute("kind", new THREE.BufferAttribute(piece.kind, 1).onUpload(release));
+            }
             geometry.computeBoundingSphere();
             geometry.computeBoundingBox();
-            const mesh = new THREE.Mesh(geometry, material);
+            const mesh = new THREE.Mesh(geometry, piece.glass ? materials.glass : material);
             mesh.matrixAutoUpdate = false;
             mesh.castShadow = casts;
             mesh.receiveShadow = true;
@@ -961,6 +1032,60 @@ import { Sky } from "three/addons/objects/Sky.js";
         });
     }
 
+    // The patterns of the materials come in after the world: a strip of grey squares, which becomes one picture
+    // with a layer for each. Without them every face keeps its plain colour
+    function loadPatterns() {
+        fetch(PATTERNS.index).then(function (response) {
+            return response.ok ? response.json() : Promise.reject(new Error(PATTERNS.index));
+        }).then(function (index) {
+            const image = new Image();
+            image.onload = function () {
+                const size = index.tile;
+                const layers = index.layers.length;
+                const canvas = document.createElement("canvas");
+                canvas.width = size;
+                canvas.height = size * layers;
+                const context = canvas.getContext("2d", { willReadFrequently: true });
+                context.drawImage(image, 0, 0);
+                const pixels = context.getImageData(0, 0, size, size * layers).data;
+                // A layer is stored from its lower row up, the strip from its upper row down
+                const greys = new Uint8Array(size * size * layers);
+                for (let layer = 0; layer < layers; ++layer) {
+                    for (let row = 0; row < size; ++row) {
+                        const source = 4 * size * (layer * size + size - 1 - row);
+                        const target = size * (layer * size + row);
+                        for (let k = 0; k < size; ++k) {
+                            greys[target + k] = pixels[source + 4 * k];
+                        }
+                    }
+                }
+                const texture = new THREE.DataArrayTexture(greys, size, size, layers);
+                texture.format = THREE.RedFormat;
+                texture.type = THREE.UnsignedByteType;
+                texture.wrapS = THREE.RepeatWrapping;
+                texture.wrapT = THREE.RepeatWrapping;
+                texture.magFilter = THREE.LinearFilter;
+                texture.minFilter = THREE.LinearMipmapLinearFilter;
+                texture.generateMipmaps = true;
+                texture.anisotropy = 4;
+                texture.unpackAlignment = 1;
+                texture.needsUpdate = true;
+                index.layers.forEach(function (layer, at) {
+                    if (layer.material > 0 && layer.material < MATERIALS) {
+                        pattern.uLayerOf.value[layer.material] = at;
+                        pattern.uSizeOf.value[layer.material].set(layer.size_m[0], layer.size_m[1]);
+                        pattern.uReliefOf.value[layer.material] = PATTERNS.relief * layer.relief;
+                    }
+                });
+                pattern.uMaterials.value = texture;
+                pattern.uPatterns.value = 1.0;
+            };
+            image.src = "data/" + index.file;
+        }).catch(function (error) {
+            console.warn("no patterns of materials:", error.message);
+        });
+    }
+
     function start(world, file, ground) {
         if (world._initialize) {
             world._initialize();
@@ -973,6 +1098,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             fail("slufter.wasm and slufter.js do not belong together");
             return;
         }
+        loadPatterns();
         window.slufter = world; // handy in the browser console
         window.slufterPicture = { renderer: renderer, scene: scene, camera: camera };
 
@@ -998,8 +1124,8 @@ import { Sky } from "three/addons/objects/Sky.js";
             parts = {
                 ground: part(world, 0, ground, CELL.ground, materials.ground, false),
                 sea: part(world, ground, sea, 0.0, materials.sea, false),
-                objects: part(world, ground + sea, objects, CELL.objects, materials.objects, true),
-                trees: part(world, ground + sea + objects, trees, CELL.trees, materials.trees, true),
+                objects: part(world, ground + sea, objects, CELL.objects, materials.objects, true, true),
+                trees: part(world, ground + sea + objects, trees, CELL.trees, materials.trees, true, true),
                 water: part(world, count - flat, water, CELL.flat, materials.water, false),
                 roads: part(world, count - flat + water, flat - water, CELL.flat, materials.roads, false)
             };
