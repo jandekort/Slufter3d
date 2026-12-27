@@ -2,7 +2,8 @@
 // Author: Jan de Kort
 // Created: 2026-11-21
 // Chalet (photo IMG_4894, a small print: one chalet seen from the dune, its long side to the camera)
-// A plain rectangular house: walls of ochre brown, a dark roof that is all but flat and reaches a little beyond
+// A plain rectangular house: walls of yellow brick (as Jan de Kort remembers them, 2026-12-27; the photograph
+// shows no more than their colour), a dark roof that is all but flat and reaches a little beyond
 // the walls, a pale board along its edge, windows and a door in dark brown frames along the long side.
 // Its floor is that of the white bungalow for six, the green one (6.4 m by 5.2 m), laid out two by three:
 // 4.71 m by 7.07 m (Jan de Kort, 2026-11-21). The photograph is too small to measure by: the heights are those
@@ -39,7 +40,7 @@ namespace
     const double chGutter = 0.07;           // half the width of the gutter [m]
     const double chPipe = 0.04;             // half the width of the downpipe [m]
 
-    const Color chWall(0.66f, 0.50f, 0.30f, Material::Boards);        // ochre brown
+    const Color chWall(0.76f, 0.64f, 0.40f, Material::Brick);         // yellow brick
     const Color chRoofTop(0.20f, 0.21f, 0.23f);     // dark roofing
     const Color chBoard(0.84f, 0.82f, 0.76f);       // the pale board along the edge of the roof
     const Color chFrame(0.33f, 0.22f, 0.15f);       // dark brown frames
