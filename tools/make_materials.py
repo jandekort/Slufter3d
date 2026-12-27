@@ -8,13 +8,15 @@
 #
 # A model says of every face which colour it has and what it is made of (core/Material.h). The colour is how
 # the face looks from afar. Close by the page lays the pattern of its material over it: the courses of brick,
-# the rows of tiles. This script draws those patterns: docs/data/materials.jpg, a strip of grey squares of 512
+# the rows of tiles. This script draws those patterns: docs/data/materials.jpg, a strip of squares of 512
 # pixels, one below the other, and docs/data/materials.json, which says which square is of which material and
 # how large it is on a wall.
-#   grey = how light the face is there, as a part of its colour: 128 is the colour itself, and the mean of
-#          every square is 128, so that a wall keeps its colour
+#   red   = how light the face is there, as a part of its colour: 128 is the colour itself, and the mean of
+#           every square is 128, so that a wall keeps its colour, unless the material is to be lighter (gain)
+#   green = 255 in a joint with mortar, which has a colour of its own, 0 elsewhere
+#   blue  = how high the face stands there, on the scale of red: joints and edges lie deep
 # A pattern lies on a face with its width level and its height up the wall or up the roof, repeats without a
-# seam, and is also read as relief: what is dark lies deep, so that the sun catches the edge of a brick.
+# seam, and has relief, so that the sun catches the edge of a brick.
 # The patterns are drawn, not photographed: made from random numbers with a fixed seed, so the same on every
 # run, and nobody's but ours.
 #
@@ -68,12 +70,13 @@ def courses(random, u, v, across, up, shift):
 
 
 def brick(random):
-    # Bricks of 210 by 50 mm in joints of 10 mm: four bricks and sixteen courses
+    # Bricks of 210 by 50 mm in joints of 10 mm: four bricks and sixteen courses. The bricks of one wall are
+    # much alike; the mortar has a colour of its own, the same under light and under dark brick
     u, v = grid()
     fu, fv, own = courses(random, u, v, 4, 16, 0.5)
-    mortar = joint(fu, 10.0 / 220.0, 0.012) * joint(fv, 10.0 / 62.5, 0.05)
-    face = 1.0 + 0.10 * own + 0.05 * noise(random, 64, 64) + 0.04 * noise(random, 256, 256)
-    return 0.74 + (face - 0.74) * mortar
+    face = joint(fu, 10.0 / 220.0, 0.012) * joint(fv, 10.0 / 62.5, 0.05)
+    tone = 1.0 + 0.035 * own + 0.025 * noise(random, 64, 64) + 0.025 * noise(random, 256, 256)
+    return tone, 1.0 - face, tone * (0.72 + 0.28 * face)
 
 
 def roofTile(random):
@@ -104,11 +107,32 @@ def boards(random):
 
 
 def slate(random):
-    # Small slates, four across and six rows, every other row shifted; each lies on the row below
+    # Slates of fibre cement, hung on their point: each shows as a six-sided scale with upright sides, four
+    # across and four rows, every other row half a slate along. All of one even colour; a slate lies over the
+    # two below it, so its lower edges stand out and shade them a little. On the wall a slate is 0.33 m wide and the
+    # rows lie 0.20 m apart, counted from a photograph of a gable: about twenty across, ten rows to the ridge
     u, v = grid()
-    fu, fv, own = courses(random, u, v, 4, 6, 0.5)
-    shade = 1.0 - 0.30 * np.clip((fv - 0.88) / 0.10, 0.0, 1.0)
-    return (1.0 + 0.09 * own + 0.03 * noise(random, 128, 128)) * shade * (0.70 + 0.30 * joint(fu, 0.03, 0.02))
+    across, up = 4, 4
+    x = u * across
+    y = v * up * 0.75           # in heights of a slate: rows lie three quarters of a height apart
+    best = np.full(u.shape, 9.0)
+    below = np.zeros(u.shape)
+    own = np.zeros(u.shape)
+    tones = random.uniform(-1.0, 1.0, (up, across))
+    for row in range(-1, up + 1):
+        for column in range(-1, across + 1):
+            dx = x - (column + 0.5 * (row % 2) + 0.5)
+            dy = (y - (0.75 * row + 0.5)) * (2.0 / np.sqrt(3.0))    # in widths of a slate
+            out = np.maximum(np.abs(dx), 0.5 * np.abs(dx) + 0.5 * np.sqrt(3.0) * np.abs(dy)) * 2.0   # 1 on its edge
+            nearer = out < best
+            best = np.where(nearer, out, best)
+            below = np.where(nearer, dy, below)
+            own = np.where(nearer, tones[row % up, column % across], own)
+    edge = np.clip((1.0 - best) / 0.035, 0.0, 1.0)                       # 0 on the edge of a slate
+    # Under the lower edges of the slates above: the upper part of a slate, near its edge
+    shade = 1.0 - 0.16 * np.clip((best - 0.80) / 0.20, 0.0, 1.0) * np.clip(below / 0.2, 0.0, 1.0)
+    tone = (1.0 + 0.025 * own + 0.02 * noise(random, 64, 64)) * shade * (0.72 + 0.28 * edge)
+    return tone, None, tone * (1.0 - 0.10 * np.clip(below + 0.5, 0.0, 1.0))
 
 
 def bark(random):
@@ -119,14 +143,20 @@ def bark(random):
 
 
 # material: its number in core/Material.h; size: of a square on the wall, across and up [m]; relief: how deep
-# the dark of the pattern lies, 0->flat
+# the low of the pattern lies, 0->flat; joint: the colour on the screen of the mortar in the joints, whatever the
+# colour of the face, and joint_strength: how much of it shows, the rest being the colour of the face.
+# gain: the material is this much lighter on the screen than the colour of the face says.
+# A pattern is drawn as how light it is, and may add where its joints are and how high it stands.
 LAYERS = [
-    {"name": "brick", "material": 1, "size_m": [0.88, 1.00], "relief": 1.0, "draw": brick},
+    {"name": "brick", "material": 1, "size_m": [0.88, 1.00], "relief": 0.7, "draw": brick,
+     "joint": [0.80, 0.79, 0.75], "joint_strength": 0.75},
     {"name": "roof tile", "material": 2, "size_m": [0.92, 0.96], "relief": 1.6, "draw": roofTile},
     {"name": "thatch", "material": 3, "size_m": [1.20, 1.60], "relief": 0.8, "draw": thatch},
     {"name": "boards", "material": 4, "size_m": [0.84, 1.50], "relief": 1.0, "draw": boards},
-    {"name": "slate", "material": 5, "size_m": [0.80, 0.90], "relief": 0.8, "draw": slate},
+    {"name": "slate", "material": 5, "size_m": [1.30, 0.80], "relief": 1.0, "draw": slate},
     {"name": "bark", "material": 6, "size_m": [0.70, 1.10], "relief": 1.4, "draw": bark},
+    {"name": "pale brick", "material": 8, "size_m": [0.88, 1.00], "relief": 0.7, "draw": brick, "gain": 1.14,
+     "joint": [0.80, 0.79, 0.75], "joint_strength": 0.75},
 ]
 
 
@@ -138,23 +168,29 @@ def main():
     random = np.random.default_rng(SEED)
     squares = []
     for layer in LAYERS:
-        fine = layer["draw"](random)
-        small = fine.reshape(TILE, FINE, TILE, FINE).mean(axis=(1, 3))
-        small = small / small.mean()        # a wall keeps its colour
-        squares.append(np.clip(np.rint(128.0 * small), 0, 255).astype(np.uint8))
+        drawn = layer["draw"](random)
+        tone, joints, height = drawn if isinstance(drawn, tuple) else (drawn, None, None)
+        scale = layer.get("gain", 1.0) / tone.mean()     # a wall keeps its colour, but for its gain
+        joints = np.zeros_like(tone) if joints is None else joints
+        height = tone if height is None else height
+        channels = [128.0 * tone * scale, 255.0 * joints, 128.0 * height * scale]
+        small = (tone * scale).reshape(TILE, FINE, TILE, FINE).mean(axis=(1, 3))
+        squares.append(np.dstack([np.clip(np.rint(c.reshape(TILE, FINE, TILE, FINE).mean(axis=(1, 3))), 0, 255).astype(np.uint8)
+                                  for c in channels]))
         print("  %-10s %.2f x %.2f m, from %.2f to %.2f of the colour" % (layer["name"], layer["size_m"][0], layer["size_m"][1],
                                                                          small.min(), small.max()))
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(np.vstack(squares), "L").save(os.path.join(OUT, PICTURE), quality=QUALITY)
+    Image.fromarray(np.vstack(squares), "RGB").save(os.path.join(OUT, PICTURE), quality=QUALITY, subsampling=0)
     index = {"file": PICTURE, "tile": TILE, "neutral": 128,
-             "layers": [{k: layer[k] for k in ("name", "material", "size_m", "relief")} for layer in LAYERS]}
+             "layers": [{k: layer[k] for k in ("name", "material", "size_m", "relief", "gain", "joint", "joint_strength") if k in layer}
+                        for layer in LAYERS]}
     with open(os.path.join(OUT, INDEX), "w") as f:
         json.dump(index, f, indent=1)
         f.write("\n")
     print("docs/data/%s: %d squares, %d kB; docs/data/%s" % (PICTURE, len(squares), os.path.getsize(os.path.join(OUT, PICTURE)) // 1024, INDEX))
     if args.preview:
         os.makedirs(os.path.dirname(os.path.abspath(args.preview)), exist_ok=True)
-        Image.fromarray(np.hstack([np.tile(s, (2, 2)) for s in squares]), "L").save(args.preview)
+        Image.fromarray(np.hstack([np.tile(s[..., 0], (2, 2)) for s in squares]), "L").save(args.preview)
         print("preview:", args.preview)
 
 

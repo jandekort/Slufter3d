@@ -45,8 +45,8 @@ namespace
     // Off the overcast 16.38.08 and 16.38.50, brightened until their white frames are white; the tiles off 17.11.53,
     // the most common colour, as dark against the brick as there
     const Paint paint6C = {
-        Color(0.64f, 0.64f, 0.62f, Material::Brick),   // light grey brick
-        Color(0.47f, 0.47f, 0.46f, Material::Brick),   // the darker courses at the foot of the wall
+        Color(0.64f, 0.64f, 0.62f, Material::PaleBrick),   // light grey brick
+        Color(0.47f, 0.47f, 0.46f, Material::PaleBrick),   // the darker courses at the foot of the wall
         Color(0.38f, 0.32f, 0.28f, Material::RoofTile),   // brown tiles
         Color(0.38f, 0.32f, 0.28f, Material::RoofTile),
         Color(0.33f, 0.40f, 0.47f, Material::Slate),   // slate of the gables
@@ -119,7 +119,7 @@ namespace
             const double quarter = 0.25 * (four.m_a1 - four.m_a0);
             m.lights(Side::Front, { four.m_a0, four.m_a0 + quarter, four.m_a0 + 2.0*quarter, four.m_a0 + 3.0*quarter, four.m_a1 },
                 four.m_y0, four.m_y1);
-            b.downpipe(Side::Front, hl - 0.10, c6White);
+            b.downpipe(Side::Front, hl - 0.10, c6White, false);
             m.paving(Side::Front, -hl - 1.40, living.m_a1 + 0.60, 2.60, 0.60, c6Paving);
         }
         { // Living-room gable, from the entrance side: a glazed door and glass up to the corner

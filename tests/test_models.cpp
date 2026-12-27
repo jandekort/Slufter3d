@@ -89,6 +89,9 @@ namespace
 int main(int argc, char** argv)
 {
     const std::string dir = argc > 1 ? argv[1] : "tests/golden";
+    // test_models <dir> --renew <model>: a model was changed on purpose; write its golden files anew, and say
+    // how many vertices it has now, for <dir>/models.txt
+    const std::string renew = argc > 3 && std::string(argv[2]) == "--renew" ? argv[3] : "";
     const double pi = 3.14159265358979323846;
     const double tolerance = 1.0e-4;   // on positions [m] and colours; compilers round differently
     std::ifstream index(dir + "/models.txt");
@@ -144,8 +147,15 @@ int main(int argc, char** argv)
         site.m_ground = ground != 0 ? &wavy : nullptr;
         Mesh mesh;
         model->build(mesh, site);
-        const std::vector<float> golden = readFloats(dir + "/" + id + ".f32");
         const std::vector<float> baked = bakedAsBefore(mesh);
+        if (name == renew)
+        {
+            std::ofstream out(dir + "/" + id + ".f32", std::ios::binary);
+            out.write((const char*) baked.data(), (std::streamsize) (baked.size() * sizeof(float)));
+            std::cout << "renewed " << id << ": " << mesh.vertexCount() << " vertices\n";
+            continue;
+        }
+        const std::vector<float> golden = readFloats(dir + "/" + id + ".f32");
         const bool sameCount = mesh.vertexCount() == vertices && baked.size() == golden.size();
         check(sameCount, id + ": " + std::to_string(vertices / 3) + " triangles");
         if (sameCount)

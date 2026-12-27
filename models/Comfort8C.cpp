@@ -60,8 +60,8 @@ namespace
     const Shape shape8C = { c8Soffit + c8Fascia + c8Overhang * std::tan(degrees(c8Pitch)), c8Plinth, degrees(c8Pitch),
         c8Overhang, c8Overhang, c8Fascia, 0.0, 1.0 };
     const Paint paint8C = {
-        Color(0.70f, 0.68f, 0.62f, Material::Brick),   // light beige-grey brick
-        Color(0.50f, 0.48f, 0.43f, Material::Brick),   // the darker courses at the foot of the wall
+        Color(0.70f, 0.68f, 0.62f, Material::PaleBrick),   // light beige-grey brick
+        Color(0.50f, 0.48f, 0.43f, Material::PaleBrick),   // the darker courses at the foot of the wall
         Color(0.30f, 0.28f, 0.28f, Material::RoofTile),   // dark tiles
         Color(0.30f, 0.28f, 0.28f, Material::RoofTile),
         Color(0.24f, 0.35f, 0.37f, Material::Slate),   // green slate of the gables

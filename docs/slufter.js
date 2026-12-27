@@ -66,7 +66,7 @@ import { Sky } from "three/addons/objects/Sky.js";
     // relief: how deep the dark of a pattern lies when it is black against white [m]; glass: how smooth the
     // panes are, how strongly they mirror what is around them, and the colour on the screen, on a clear day, of
     // the land they see in it below the horizon
-    const MATERIALS = 8;
+    const MATERIALS = 9;
     const BARK = 6;
     const GLASS = 7;
     const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.5, mirror: 0.35, land: [0.33, 0.32, 0.26] } };
@@ -481,7 +481,9 @@ import { Sky } from "three/addons/objects/Sky.js";
     const pattern = { uMaterials: { value: null }, uPatterns: { value: 0.0 },
         uLayerOf: { value: new Array(MATERIALS).fill(-1.0) },
         uSizeOf: { value: Array.from({ length: MATERIALS }, function () { return new THREE.Vector2(1.0, 1.0); }) },
-        uReliefOf: { value: new Array(MATERIALS).fill(0.0) } };
+        uReliefOf: { value: new Array(MATERIALS).fill(0.0) },
+        // The mortar in its joints: its colour, and how much of it shows; 0->the material has no joints
+        uJointOf: { value: Array.from({ length: MATERIALS }, function () { return new THREE.Vector4(0.0, 0.0, 0.0, 0.0); }) } };
     function finish(material, tiles, cards, patterned) {
         material.onBeforeCompile = function (shader) {
             if (patterned) {
@@ -492,7 +494,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 shader.fragmentShader = shader.fragmentShader
                     .replace("#include <common>", "#include <common>\n" +
                         "uniform sampler2DArray uMaterials; uniform float uPatterns; uniform float uLayerOf[" + MATERIALS + "];" +
-                        "uniform vec2 uSizeOf[" + MATERIALS + "]; uniform float uReliefOf[" + MATERIALS + "];" +
+                        "uniform vec2 uSizeOf[" + MATERIALS + "]; uniform float uReliefOf[" + MATERIALS + "]; uniform vec4 uJointOf[" + MATERIALS + "];" +
                         "varying float vKind; varying vec3 vWorld; varying vec3 vFacing;")
                     // Where a spot lies in the pattern of its material: across is level along the face, up is up
                     // the wall or up the roof. Bark goes round a trunk, so it is laid on from one side
@@ -506,15 +508,16 @@ import { Sky } from "three/addons/objects/Sky.js";
                         "    vec3 rise = cross(facing, level);" +
                         "    patternAt = (made == " + BARK + " ? vec2(0.8 * vWorld.x + 0.6 * vWorld.z, vWorld.y)" +
                         "        : vec2(dot(vWorld, level), dot(vWorld, rise))) / uSizeOf[made];" +
-                        "    float light = texture(uMaterials, vec3(patternAt, layer)).r * (255.0 / 128.0);" +
-                        "    diffuseColor.rgb *= pow(light, 2.2);" +
+                        "    vec4 drawn = texture(uMaterials, vec3(patternAt, layer));" +
+                        "    diffuseColor.rgb *= pow(drawn.r * (255.0 / 128.0), 2.2);" +
+                        "    diffuseColor.rgb = mix(diffuseColor.rgb, uJointOf[made].rgb, drawn.g * uJointOf[made].a);" +
                         "}")
-                    // The dark of a pattern lies deep: the face turns a little towards where it gets lighter
+                    // A pattern says how high it stands: the face turns a little towards where it rises
                     .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" +
                         "if (layer >= 0.0 && uReliefOf[made] > 0.0) {" +
-                        "    float here = texture(uMaterials, vec3(patternAt, layer)).r;" +
-                        "    vec2 deeper = (vec2(texture(uMaterials, vec3(patternAt + dFdx(patternAt), layer)).r," +
-                        "        texture(uMaterials, vec3(patternAt + dFdy(patternAt), layer)).r) - here) * uReliefOf[made];" +
+                        "    float here = texture(uMaterials, vec3(patternAt, layer)).b;" +
+                        "    vec2 deeper = (vec2(texture(uMaterials, vec3(patternAt + dFdx(patternAt), layer)).b," +
+                        "        texture(uMaterials, vec3(patternAt + dFdy(patternAt), layer)).b) - here) * uReliefOf[made];" +
                         "    vec3 alongX = dFdx(-vViewPosition); vec3 alongY = dFdy(-vViewPosition);" +
                         "    vec3 r1 = cross(alongY, normal); vec3 r2 = cross(normal, alongX);" +
                         "    float det = dot(alongX, r1);" +
@@ -1061,18 +1064,15 @@ import { Sky } from "three/addons/objects/Sky.js";
                 context.drawImage(image, 0, 0);
                 const pixels = context.getImageData(0, 0, size, size * layers).data;
                 // A layer is stored from its lower row up, the strip from its upper row down
-                const greys = new Uint8Array(size * size * layers);
+                const drawn = new Uint8Array(4 * size * size * layers);
                 for (let layer = 0; layer < layers; ++layer) {
                     for (let row = 0; row < size; ++row) {
                         const source = 4 * size * (layer * size + size - 1 - row);
-                        const target = size * (layer * size + row);
-                        for (let k = 0; k < size; ++k) {
-                            greys[target + k] = pixels[source + 4 * k];
-                        }
+                        drawn.set(pixels.subarray(source, source + 4 * size), 4 * size * (layer * size + row));
                     }
                 }
-                const texture = new THREE.DataArrayTexture(greys, size, size, layers);
-                texture.format = THREE.RedFormat;
+                const texture = new THREE.DataArrayTexture(drawn, size, size, layers);
+                texture.format = THREE.RGBAFormat;
                 texture.type = THREE.UnsignedByteType;
                 texture.wrapS = THREE.RepeatWrapping;
                 texture.wrapT = THREE.RepeatWrapping;
@@ -1080,13 +1080,17 @@ import { Sky } from "three/addons/objects/Sky.js";
                 texture.minFilter = THREE.LinearMipmapLinearFilter;
                 texture.generateMipmaps = true;
                 texture.anisotropy = 4;
-                texture.unpackAlignment = 1;
                 texture.needsUpdate = true;
                 index.layers.forEach(function (layer, at) {
                     if (layer.material > 0 && layer.material < MATERIALS) {
                         pattern.uLayerOf.value[layer.material] = at;
                         pattern.uSizeOf.value[layer.material].set(layer.size_m[0], layer.size_m[1]);
                         pattern.uReliefOf.value[layer.material] = PATTERNS.relief * layer.relief;
+                        if (layer.joint) {
+                            // As the colours of the mesh: from the screen to light
+                            pattern.uJointOf.value[layer.material].set(Math.pow(layer.joint[0], 2.2), Math.pow(layer.joint[1], 2.2),
+                                Math.pow(layer.joint[2], 2.2), layer.joint_strength);
+                        }
                     }
                 });
                 pattern.uMaterials.value = texture;

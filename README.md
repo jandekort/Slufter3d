@@ -171,7 +171,8 @@ on every run, needs nothing from `raw/` and is nobody's but ours.
 
 `make_materials.py` (part of `make world`, or `make materials`) draws `docs/data/materials.jpg`, the fine
 patterns of brick, roof tiles, thatch, boards, slate and bark: a strip of grey squares that repeat without a
-seam, each with a mean of 128 so that a wall keeps its colour, and `docs/data/materials.json`, which says
+seam (red: how light, with a mean of 128 so that a wall keeps its colour; green: where the joints with
+mortar are; blue: how high the face stands), and `docs/data/materials.json`, which says
 which square is of which material and how large it is on a wall. Drawn from random numbers with a fixed
 seed, like the sprays.
 
@@ -183,6 +184,8 @@ numbers, fronts square to their axis, nothing lies outside the measured area, ..
 - `test_models.cpp` — every model, built once and compared against a golden dump (`tests/golden/`), so a
   change to geometry is always visible in a diff. The dump is of the first application, which baked its light
   into the colours; the test lights today's mesh the same way, and so checks corners, colours and normals.
+  When a model is changed on purpose, `./build/test_models tests/golden --renew <model>` writes its dump anew
+  and says its number of vertices, for `tests/golden/models.txt`.
 - `test_world.cpp` — loads the real `docs/data/world.bin` and checks the whole pipeline end to end: terrain
   seams line up, houses stand on their ground, the colours of the ground run on across its tiles, the land
   comes first and faces upwards, the sea follows it, water and roads lie flat and come last, a normal comes back
@@ -232,11 +235,13 @@ the world's mesh to three.js and light it.
   the colour of sand. The textures only make the ground lighter and darker; its colours stay. Where a texture
   is missing, generated grain takes its place.
 - *Materials.* A colour of a model also says what the face is made of (`core/Material.h`): brick, roof tile,
-  thatch, boards, slate, bark, glass, or plain. The mesh keeps that as a short list of runs
+  thatch, boards, slate, bark, glass, the pale brick of the comfort bungalows, or plain. The mesh keeps that as a short list of runs
   (`slufter_material_runs`), not in its vertices. The page lays the pattern of the material over the colour
   of the face (`materials.jpg`), level along a wall and up the slope of a roof, worked out from where the
-  face lies, so the models hold no texture coordinates. The dark of a pattern also counts as deep: the
-  light catches the edge of a brick or a tile. Far away a pattern blends into the plain colour. Glass is drawn apart: a pane is dark, as the room behind it, and mirrors a little of what is around it
+  face lies, so the models hold no texture coordinates. A pattern has relief: the light catches the edge of a brick or a tile. Mortar has a colour of its own
+  (`joint` in `materials.json`), the same under light and under dark brick, and a material can be lighter
+  than the colour of its faces says (`gain`): that is how the comfort brick is pale without a change to the
+  colours of the models. Far away a pattern blends into the plain colour. Glass is drawn apart: a pane is dark, as the room behind it, and mirrors a little of what is around it
   (`PATTERNS.glass`), land seen straight on and sky seen from the side or from below. A model gets a material by naming it with a colour, as in
   `Color(0.60f, 0.29f, 0.21f, Material::Brick)`.
 - *The trees.* The mesh holds the trunk and the limbs of every tree, round and with bark that turns from
