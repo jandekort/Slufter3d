@@ -40,7 +40,10 @@ import { Sky } from "three/addons/objects/Sky.js";
     // A tuft has the colour of the ground it stands on: of the photograph, or, when that is not shown, of the
     // mesh, and then the drawn shadows fall on it as on the ground.
     // cover: the part of the places that have a tuft where the dunes are fully grown over, evenly spread
-    const GRASS = Object.assign({ cover: 0.8 },
+    // fade: the tufts get lower over the part of the reach beyond this part of it. plain: where no photograph is
+    // shown, the edge of the grass shows against the plain ground: the tufts stand this much wider apart, so that
+    // the same number of them reaches that much further, and they fade over more of the reach
+    const GRASS = Object.assign({ cover: 0.8, fade: 0.65, plain: { wider: 4.0 / 3.0, fade: 0.5 } },
         PHONE ? { side: 60, spacing: 0.6, blades: 8, height: [0.35, 0.85], width: 0.028 }
             : { side: 104, spacing: 0.45, blades: 11, height: [0.35, 0.85], width: 0.022 });
     // Photographs of sand and of dry grass from close by lie over the ground near the visitor: sand where the
@@ -67,7 +70,7 @@ import { Sky } from "three/addons/objects/Sky.js";
     // relief: how deep the dark of a pattern lies when it is black against white [m]; glass: how smooth the
     // panes are, how strongly they mirror what is around them, and the colour on the screen, on a clear day, of
     // the land they see in it below the horizon
-    const MATERIALS = 9;
+    const MATERIALS = 10;
     const BARK = 6;
     const GLASS = 7;
     const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.5, mirror: 0.35, land: [0.33, 0.32, 0.26] } };
@@ -705,7 +708,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 uHeights: { value: heights }, uGrid: { value: new THREE.Vector3(tiles[0], tiles[1], tiles[4]) },
                 uNodes: { value: new THREE.Vector2(columns, rows) },
                 uCentre: { value: new THREE.Vector2() }, uSpacing: { value: GRASS.spacing }, uSide: { value: GRASS.side },
-                uReach: { value: grass.reach }, uTall: { value: new THREE.Vector2(GRASS.height[0], GRASS.height[1]) },
+                uReach: { value: grass.reach }, uFadeFrom: { value: GRASS.fade }, uTall: { value: new THREE.Vector2(GRASS.height[0], GRASS.height[1]) },
                 uWidth: { value: GRASS.width }, uTime: { value: 0.0 }, uEye: { value: new THREE.Vector3() },
                 uLow: { value: 1.0 },      // 1 on the ground, less higher up: from the air the grass is too small to see
                 uGrass: { value: null }, uPhoto: cover.uPhoto0, uArea: { value: cover.uCoverArea.value[0] },
@@ -720,7 +723,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "#include <common>\n" +
                 "#include <shadowmap_pars_vertex>\n" +
                 "uniform sampler2D uHeights; uniform vec3 uGrid; uniform vec2 uNodes; uniform vec2 uCentre;" +
-                "uniform float uSpacing; uniform float uSide; uniform float uReach; uniform vec2 uTall; uniform float uWidth;" +
+                "uniform float uSpacing; uniform float uSide; uniform float uReach; uniform float uFadeFrom; uniform vec2 uTall; uniform float uWidth;" +
                 "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uDrawn; uniform float uPhotographed; uniform float uBefore; uniform float uCover; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
                 "attribute vec4 blade;" +
                 "varying vec3 vColor; varying float vFogDepth;" +
@@ -746,7 +749,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "    vec2 at = (place - uArea.xy) / (uArea.zw - uArea.xy);" +
                 "    vec4 grows = textureLod(uGrass, at, 0.0);" +     // red: today, green: before 1993
                 "    float thick = at == clamp(at, 0.0, 1.0) ? mix(grows.r, grows.g, uBefore) : 0.0;" +
-                "    float fade = (1.0 - smoothstep(0.65 * uReach, uReach, distance(place, uCentre))) * uLow;" +
+                "    float fade = (1.0 - smoothstep(uFadeFrom * uReach, uReach, distance(place, uCentre))) * uLow;" +
                 // A place has a tuft by chance, the same every time: the thinner the grass, the fewer
                 "    if (fade <= 0.0 || thick < 0.08 + 0.84 * r3 || chance(cell + 33.7) >= uCover) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }" +
                 "    float t = position.y;" +
@@ -1330,7 +1333,12 @@ import { Sky } from "three/addons/objects/Sky.js";
             if (grass.mesh.visible) {
                 const uniforms = grass.mesh.material.uniforms;
                 grass.forward.set(gaze[0], -gaze[2]).normalize();
-                uniforms.uCentre.value.set(eye[0] + 0.3 * grass.reach * grass.forward.x, -eye[2] + 0.3 * grass.reach * grass.forward.y);
+                const wider = photographed ? 1.0 : GRASS.plain.wider;
+                uniforms.uSpacing.value = GRASS.spacing * wider;
+                uniforms.uReach.value = grass.reach * wider;
+                uniforms.uFadeFrom.value = photographed ? GRASS.fade : GRASS.plain.fade;
+                uniforms.uCentre.value.set(eye[0] + 0.3 * grass.reach * wider * grass.forward.x,
+                    -eye[2] + 0.3 * grass.reach * wider * grass.forward.y);
                 uniforms.uEye.value.set(eye[0], eye[1], eye[2]);
                 uniforms.uTime.value = now / 1000.0;
                 uniforms.uLow.value = low;

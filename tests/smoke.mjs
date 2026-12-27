@@ -186,10 +186,10 @@ check(world.slufter_vertex_count() === verticesToday && world.slufter_goto(17) =
     let sound = runs.length >= 2 && runs[0] === 0 && runs[1] === 0;
     const seen = new Set();
     for (let k = 0; k < runs.length; k += 2) {
-        sound = sound && runs[k] % 3 === 0 && runs[k] < world.slufter_vertex_count() && runs[k + 1] < 9 && (k === 0 || runs[k] > runs[k - 2]);
+        sound = sound && runs[k] % 3 === 0 && runs[k] < world.slufter_vertex_count() && runs[k + 1] < 10 && (k === 0 || runs[k] > runs[k - 2]);
         seen.add(runs[k + 1]);
     }
-    check(sound && seen.size === 9, "every triangle has a material, and all nine are there: " + runs.length / 2 + " runs");
+    check(sound && seen.size === 10, "every triangle has a material, and all ten are there: " + runs.length / 2 + " runs");
 }
 
 // The crowns of the trees are sprays, and the season shows in them: in the colours of the aerial photograph the

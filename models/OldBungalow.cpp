@@ -46,8 +46,8 @@ namespace
     const double obTileJoint = 0.01872; // between two ridge tiles, which lie end to end [m]
     const double obTileEnd = 0.09;      // the straight part of an end tile, before it curves down [m]
 
-    const Color obWall(0.95f, 0.95f, 0.92f, Material::Brick);        // white painted brick
-    const Color obFoot(0.17f, 0.17f, 0.17f);        // black foot
+    const Color obWall(0.95f, 0.95f, 0.92f, Material::PaintedBrick); // white painted brick
+    const Color obFoot(0.17f, 0.17f, 0.17f, Material::PaintedBrick); // the lowest courses, painted black
     const Color obRoof(0.44f, 0.40f, 0.36f, Material::Thatch);        // weathered thatch
     const Color obCut(0.36f, 0.32f, 0.28f, Material::Thatch);         // cut edge of the thatch
     const Color obFrame(0.33f, 0.23f, 0.18f);       // dark brown frames

@@ -79,6 +79,16 @@ def brick(random):
     return tone, 1.0 - face, tone * (0.72 + 0.28 * face)
 
 
+def paintedBrick(random):
+    # Brick under a coat of paint: bricks and joints have the one colour of the paint. What shows is the
+    # relief, the joints lying a little deeper, and the faint shade that gives
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 4, 16, 0.5)
+    face = joint(fu, 10.0 / 220.0, 0.02) * joint(fv, 10.0 / 62.5, 0.08)
+    tone = (1.0 + 0.010 * own + 0.012 * noise(random, 128, 128)) * (0.955 + 0.045 * face)
+    return tone, None, 1.0 - 0.22 * (1.0 - face) + 0.02 * noise(random, 64, 64)
+
+
 def roofTile(random):
     # Pantiles: four across, three rows up the roof. A tile is a wave across, and its lower edge lies on the
     # row below and shades it
@@ -157,6 +167,7 @@ LAYERS = [
     {"name": "bark", "material": 6, "size_m": [0.70, 1.10], "relief": 1.4, "draw": bark},
     {"name": "pale brick", "material": 8, "size_m": [0.88, 1.00], "relief": 0.7, "draw": brick, "gain": 1.14,
      "joint": [0.80, 0.79, 0.75], "joint_strength": 0.75},
+    {"name": "painted brick", "material": 9, "size_m": [0.88, 1.00], "relief": 0.45, "draw": paintedBrick},
 ]
 
 

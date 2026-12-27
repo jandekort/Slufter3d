@@ -235,7 +235,7 @@ the world's mesh to three.js and light it.
   the colour of sand. The textures only make the ground lighter and darker; its colours stay. Where a texture
   is missing, generated grain takes its place.
 - *Materials.* A colour of a model also says what the face is made of (`core/Material.h`): brick, roof tile,
-  thatch, boards, slate, bark, glass, the pale brick of the comfort bungalows, or plain. The mesh keeps that as a short list of runs
+  thatch, boards, slate, bark, glass, the pale brick of the comfort bungalows, painted brick, or plain. The mesh keeps that as a short list of runs
   (`slufter_material_runs`), not in its vertices. The page lays the pattern of the material over the colour
   of the face (`materials.jpg`), level along a wall and up the slope of a roof, worked out from where the
   face lies, so the models hold no texture coordinates. A pattern has relief: the light catches the edge of a brick or a tile. Mortar has a colour of its own
@@ -250,7 +250,9 @@ the world's mesh to three.js and light it.
   colours of the dunes are measured in the aerial photograph of early spring, on level ground by height, and
   moved halfway to the green of summer. The tufts of grass and the close-up sand and grass stand in every
   era; before 1993 `ground_grass.png` (its green channel) keeps them off the roads and bungalows of the old
-  park, and thins them on steep faces and in patches.
+  park, and thins them on steep faces and in patches. Where no photograph is shown the edge of the grass
+  shows against the plain ground, so there the tufts stand a third wider apart: the same number of them
+  reaches a third further, and they fade over the outer half of that reach (`GRASS.plain`).
 - *Shrubs.* Vegetation lower than 3 m is a shrub (`models/Shrub`): a few stems and a dome of sprays in
   leaf, the third row of `tree_sprays.png`. Which kind of shrub grows where the data does not say.
 - *The trees.* The mesh holds the trunk and the limbs of every tree, round and with bark that turns from

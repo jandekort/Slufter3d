@@ -16,5 +16,6 @@ enum class Material
     Slate,      // small slates, on the gables of the comfort bungalows
     Bark,       // of a pine
     Glass,      // mirrors the sky
-    PaleBrick   // the light brick of the comfort bungalows: lighter and more even than its colour says, pale mortar
+    PaleBrick,  // the light brick of the comfort bungalows: lighter and more even than its colour says, pale mortar
+    PaintedBrick // brick under a coat of paint, joints and all: only its relief shows
 };

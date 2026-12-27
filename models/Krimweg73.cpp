@@ -59,7 +59,7 @@ namespace
     const double krDormerLong = 2.60;   // width of the windows of a dormer on a long side (AHN: a bump of about 2.5 m)
     const double krDormerEnd = 2.00;    // and on an end (photo _b)
 
-    const Color krWhite(0.95f, 0.95f, 0.94f, Material::Brick);       // painted brick, white frames
+    const Color krWhite(0.95f, 0.95f, 0.94f, Material::PaintedBrick);       // painted brick, white frames
     const Color krThatch(0.32f, 0.31f, 0.27f, Material::Thatch);      // _b (0.31, 0.32, 0.34), _c (0.32, 0.31, 0.33), _d (0.29, 0.29, 0.26); less blue, as the world lights it bluer
     // _b (0.73, 0.47, 0.38), _c (0.68, 0.42, 0.36), _d (0.78, 0.48, 0.37), taken down by 0.72: the photographs are
     // overcast, and in the sun of the world the tiles, which face the sky, came out that much too bright beside the walls

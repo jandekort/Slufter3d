@@ -78,6 +78,15 @@
     0.75
    ],
    "joint_strength": 0.75
+  },
+  {
+   "name": "painted brick",
+   "material": 9,
+   "size_m": [
+    0.88,
+    1.0
+   ],
+   "relief": 0.45
   }
  ]
 }

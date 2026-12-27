@@ -18,7 +18,7 @@ namespace
     const Shape shapeReception = { 3.00, 0.55, degrees(42.0), 0.25, 0.25, 0.18, 0.0, 1.0 };
     const double receptionMaxRise = 4.2;   // wide wings get a flatter roof, so that no ridge towers over the rest [m]
     const Paint paintReception = {
-        Color(0.91f, 0.90f, 0.86f, Material::Brick),   // white painted brick
+        Color(0.91f, 0.90f, 0.86f, Material::PaintedBrick),   // white painted brick
         Color(0.13f, 0.13f, 0.14f),   // black plinth
         Color(0.70f, 0.29f, 0.17f, Material::RoofTile),   // orange-red tiles
         Color(0.70f, 0.29f, 0.17f, Material::RoofTile),

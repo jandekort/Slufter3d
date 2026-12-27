@@ -45,7 +45,7 @@ namespace
     const double tvTerrace = 6.0;       // depth of the paving before the front [m]
     const double tvPole = 9.0;          // height of the flagpole [m]
 
-    const Color tvWall(0.95f, 0.95f, 0.92f, Material::Brick);        // white painted brick
+    const Color tvWall(0.95f, 0.95f, 0.92f, Material::PaintedBrick);        // white painted brick
     const Color tvRoof(0.40f, 0.37f, 0.33f, Material::Thatch);        // weathered thatch
     const Color tvCut(0.33f, 0.30f, 0.26f, Material::Thatch);         // its edge
     const Color tvFrame(0.86f, 0.72f, 0.22f);       // yellow frames
