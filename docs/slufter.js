@@ -7,6 +7,7 @@ import { Sky } from "three/addons/objects/Sky.js";
 
 (function () {
     const VERTEX_BYTES = 28;    // six floats and two shorts, see core/Mesh.h
+    const SPRAY_FLOATS = 16;    // see models/Spray.h
     const LOOK_RATE = 0.0035;   // radians per pixel dragged
     const WIDE_LENS = 68.0;     // the view the visit starts with, from top to bottom [deg]
     const WHEEL_NOTCH = 100.0;  // wheel movement that counts as one step higher or lower
@@ -55,6 +56,12 @@ import { Sky } from "three/addons/objects/Sky.js";
     // shadows are drawn again only then.
     const SHADOW = { reach: 120.0, perAltitude: 2.5, doublings: 3, mapSize: PHONE ? 2048 : 4096 };
     // The world is cut into squares of this side [m], each drawn only when it is in view
+    // The crowns of the trees are sprays: cards with a picture of twigs and needles, see tools/make_sprays.py.
+    // every: a phone draws one spray in two, each that much larger; solid: a spot of a card is drawn when the
+    // picture is at least this solid there, close by and far away, where thin needles would else fade to nothing,
+    // over these distances [m]; shadow: the same for the shadow a crown casts
+    const SPRAYS = Object.assign({ file: "data/tree_sprays.png", solid: [0.5, 0.2], over: [25.0, 220.0], shadow: 0.35 },
+        PHONE ? { every: 2, larger: 1.25 } : { every: 1, larger: 1.0 });
     const CELL = { ground: 480.0, objects: 120.0, trees: 120.0, flat: 240.0 };
     // Weather. fog: distance over which the land fades into the haze [m], null->as the world says;
     // haze: its colour on the screen; sky and ground: the light from above and from below on the day's scale;
@@ -451,8 +458,17 @@ import { Sky } from "three/addons/objects/Sky.js";
         uTileSize: { value: 1.0 },                                // [m]
         uTileContrast: { value: 0.0 },                            // 0->no tiles
         uTileFade: { value: new THREE.Vector2(TILES_FADE[0], TILES_FADE[1]) } };
-    function finish(material, tiles) {
+    function finish(material, tiles, cards) {
         material.onBeforeCompile = function (shader) {
+            if (cards) {
+                shader.fragmentShader = shader.fragmentShader
+                    // Far away a needle is thinner than a pixel: less solid counts as solid there
+                    .replace("#include <alphatest_fragment>",
+                        "if (diffuseColor.a < mix(" + SPRAYS.solid[0].toFixed(3) + ", " + SPRAYS.solid[1].toFixed(3) + ", smoothstep(" +
+                        SPRAYS.over[0].toFixed(1) + ", " + SPRAYS.over[1].toFixed(1) + ", length(vViewPosition)))) discard;")
+                    // A card is lit as the crown it is part of, the same from both its sides
+                    .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
+            }
             Object.assign(shader.uniforms, grade, tiles ? tile : {}, tiles ? cover : {});
             shader.vertexShader = shader.vertexShader
                 .replace("#include <common>", "#include <common>\n" + (tiles ?
@@ -537,14 +553,19 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * vFogDepth));\n" +
                     "#endif");
         };
-        material.customProgramCacheKey = function () { return tiles ? "slufter land" : "slufter"; };
+        material.customProgramCacheKey = function () { return tiles ? "slufter land" : (cards ? "slufter cards" : "slufter"); };
         return material;
     }
+    const sprayPicture = new THREE.TextureLoader().load(SPRAYS.file);
+    sprayPicture.colorSpace = THREE.SRGBColorSpace;
+    sprayPicture.anisotropy = 4;
     const materials = {
         ground: finish(new THREE.MeshLambertMaterial({ vertexColors: true }), true),
         // Houses, tents and towers have thin walls and roofs: both sides show
         objects: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false),
         trees: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false),
+        sprays: finish(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: sprayPicture,
+            alphaTest: SPRAYS.solid[0], shadowSide: THREE.DoubleSide }), false, true),
         // Roads and water lie flat on the land: nudged towards the eye, so that they never flicker against it
         roads: finish(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2.0,
             polygonOffsetUnits: -4.0 }), false),
@@ -789,6 +810,63 @@ import { Sky } from "three/addons/objects/Sky.js";
         return group;
     }
 
+    // The shadow of a crown is that of its needles, not of its cards
+    const sprayShadow = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sprayPicture,
+        alphaTest: SPRAYS.shadow, side: THREE.DoubleSide });
+    // The crowns of the trees: every spray a card of two triangles, cut into cells like the mesh. The picture
+    // holds two sprays of each kind side by side, those in needle above the bare ones
+    function sprayMeshes(world) {
+        const all = world.slufter_spray_count();
+        const floats = new Float32Array(world.memory.buffer, world.slufter_sprays(), SPRAY_FLOATS * all);
+        const sizes = new Map();
+        const keyOf = function (k) {
+            return (Math.floor(floats[SPRAY_FLOATS * k] / CELL.trees) + 1024) * 2048 + Math.floor(floats[SPRAY_FLOATS * k + 2] / CELL.trees) + 1024;
+        };
+        for (let k = 0; k < all; k += SPRAYS.every) {
+            sizes.set(keyOf(k), (sizes.get(keyOf(k)) || 0) + 1);
+        }
+        const made = new Map();
+        sizes.forEach(function (size, key) {
+            made.set(key, { position: new Float32Array(12 * size), uv: new Float32Array(8 * size), color: new Uint8Array(12 * size),
+                normal: new Int8Array(12 * size), index: 4 * size > 65535 ? new Uint32Array(6 * size) : new Uint16Array(6 * size),
+                at: 0 });
+        });
+        const CORNERS = [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]];    // across and along
+        for (let k = 0; k < all; k += SPRAYS.every) {
+            const piece = made.get(keyOf(k));
+            const f = SPRAY_FLOATS * k;
+            const column = (k / SPRAYS.every) % 2;
+            const row = floats[f + 15] > 0.5 ? 0 : 1;
+            for (let c = 0; c < 4; ++c) {
+                const v = 4 * piece.at + c;
+                for (let a = 0; a < 3; ++a) {
+                    piece.position[3 * v + a] = floats[f + a] + SPRAYS.larger * (CORNERS[c][0] * floats[f + 6 + a] + CORNERS[c][1] * floats[f + 3 + a]);
+                    piece.normal[3 * v + a] = Math.round(127.0 * floats[f + 9 + a]);
+                    piece.color[3 * v + a] = Math.round(255.0 * Math.min(1.0, Math.max(0.0, floats[f + 12 + a])));
+                }
+                piece.uv[2 * v] = 0.5 * (column + 0.5 + 0.5 * CORNERS[c][0]);
+                piece.uv[2 * v + 1] = 0.5 * (row + CORNERS[c][1]);
+            }
+            piece.index.set([0, 1, 2, 0, 2, 3].map(function (corner) { return 4 * piece.at + corner; }), 6 * piece.at);
+            piece.at++;
+        }
+        return Array.from(made.values()).map(function (piece) {
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute("position", new THREE.BufferAttribute(piece.position, 3).onUpload(release));
+            geometry.setAttribute("uv", new THREE.BufferAttribute(piece.uv, 2).onUpload(release));
+            geometry.setAttribute("color", new THREE.BufferAttribute(piece.color, 3, true).onUpload(release));
+            geometry.setAttribute("normal", new THREE.BufferAttribute(piece.normal, 3, true).onUpload(release));
+            geometry.setIndex(new THREE.BufferAttribute(piece.index, 1).onUpload(release));
+            geometry.computeBoundingSphere();
+            geometry.computeBoundingBox();
+            const mesh = new THREE.Mesh(geometry, materials.sprays);
+            mesh.matrixAutoUpdate = false;
+            mesh.customDepthMaterial = sprayShadow;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        });
+    }
     function resize() {
         const ratio = Math.min(window.devicePixelRatio || 1.0, MAX_PIXEL_RATIO);
         const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
@@ -891,7 +969,7 @@ import { Sky } from "three/addons/objects/Sky.js";
         const address = world.slufter_alloc(file.byteLength);
         new Uint8Array(world.memory.buffer, address, file.byteLength).set(new Uint8Array(file));
         world.slufter_init();
-        if (world.slufter_bytes_per_vertex() !== VERTEX_BYTES) {
+        if (world.slufter_bytes_per_vertex() !== VERTEX_BYTES || world.slufter_bytes_per_spray() !== 4 * SPRAY_FLOATS) {
             fail("slufter.wasm and slufter.js do not belong together");
             return;
         }
@@ -925,6 +1003,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 water: part(world, count - flat, water, CELL.flat, materials.water, false),
                 roads: part(world, count - flat + water, flat - water, CELL.flat, materials.roads, false)
             };
+            sprayMeshes(world).forEach(function (mesh) { parts.trees.add(mesh); });
             Object.keys(parts).forEach(function (name) { scene.add(parts[name]); });
             shadowsStale = true;
         }

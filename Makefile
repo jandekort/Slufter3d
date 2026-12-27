@@ -21,7 +21,7 @@ INCLUDES := -Icore -Imodels -Isrc
 WASM_FLAGS := -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
 	-sSTANDALONE_WASM --no-entry -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728
 
-.PHONY: all test wasm smoke serve houses trees oldpark world aerial textures clean
+.PHONY: all test wasm smoke serve houses trees oldpark world sprays aerial textures clean
 
 all: test wasm
 
@@ -67,10 +67,15 @@ aerial:
 textures:
 	python3 tools/fetch_textures.py
 
+# The picture of the sprays of the trees: drawn, not fetched
+sprays:
+	python3 tools/make_sprays.py
+
 world:
 	python3 tools/make_terrain.py
 	python3 tools/pack_world.py
 	python3 tools/pack_ground.py
+	python3 tools/make_sprays.py
 
 clean:
 	rm -rf build

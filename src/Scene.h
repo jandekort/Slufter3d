@@ -5,6 +5,7 @@
 
 #include "Math.h"
 #include "Mesh.h"
+#include "Spray.h"
 
 #include <cstddef>
 #include <vector>
@@ -36,6 +37,8 @@ public:
 
     // Accessor
     const Mesh& getMesh() const { return m_mesh; }
+    // The crowns of the trees: the ends of their branches, which the page draws as cards with a picture
+    const std::vector<Spray>& getSprays() const { return m_sprays; }
     size_t groundVertexCount() const { return m_groundVertexCount; } // the first ones: the land, without the sea
     size_t seaVertexCount() const { return m_seaVertexCount; }     // just after the land
     size_t treeVertexCount() const { return m_treeVertexCount; }   // just before the flat ones
@@ -86,6 +89,7 @@ private:
     };
 
     Mesh m_mesh;
+    std::vector<Spray> m_sprays;
     bool m_season;          // true->the trees take their colours from the aerial photograph
     size_t m_groundVertexCount;
     size_t m_seaVertexCount;

@@ -164,6 +164,11 @@ only add fine detail (a texture of something people made, such as paving, is lef
 `ground_detail.png`, fine grain made from random numbers, for where there is no texture. `pack_world.py` reads the photograph too: every tree gets the colour of its
 crown in it.
 
+`make_sprays.py` (part of `make world`, or `make sprays`) draws `docs/data/tree_sprays.png`, the picture of
+the sprays of a pine: four ends of branches with their twigs, two in needle and two bare, solid on a needle
+or twig and see-through between them. It is drawn from random numbers with a fixed seed, so it is the same
+on every run, needs nothing from `raw/` and is nobody's but ours.
+
 `check_data.py` runs a battery of sanity checks over `data/` (every house has a model, no duplicate house
 numbers, fronts square to their axis, nothing lies outside the measured area, ...). Part of `make test`.
 
@@ -220,8 +225,17 @@ the world's mesh to three.js and light it.
   two sizes so that it shows less that it repeats. Without the photograph the mesh decides: sand where it has
   the colour of sand. The textures only make the ground lighter and darker; its colours stay. Where a texture
   is missing, generated grain takes its place.
+- *The trees.* The mesh holds the trunk and the limbs of every tree, round and with bark that turns from
+  grey-brown to orange higher up. The crown is not in the mesh: it is a few dozen sprays (`models/Spray.h`,
+  `slufter_sprays`), ends of branches, which `ScotsPine` spreads over the clumps of the crown. The page draws
+  every spray as a flat card of two triangles with the picture of a spray on it (`tree_sprays.png`) and
+  leaves out what lies between the needles, so that the sky shows through a crown and its shadow on the ground
+  is that of its needles. A card is lit as the crown it is part of, not as the flat thing it is. Far away a
+  needle is thinner than a pixel, so there less of the picture is left out (`SPRAYS`). A phone draws one
+  spray in two, each a little larger.
 - *The season.* The photograph was taken early in spring. A tree whose crown is green in it keeps that green;
-  one whose crown is not is drawn bare, in the colour of twigs (`ScotsPine::build`, `season`). The AHN, in which
+  one whose crown is not green at all is drawn bare: its sprays are twigs without needles (`ScotsPine::build`,
+  `season`); in between, the needles lean to the colour in the photograph. The AHN, in which
   the trees were found, cannot tell a pine from an oak without leaves; the photograph can. This holds while
   the photograph is shown; without it the ground is drawn in the green of summer, and so are all the trees
   (`slufter_set_season`).
@@ -260,7 +274,8 @@ To regenerate the data pipeline (only needed after touching `raw/`, `data/*.json
 ```sh
 make houses   # data/houses.json
 make trees    # data/trees.json            (THRESHOLD=1.0 by default, see tools/make_trees.py)
-make world    # build/terrain/ + docs/data/world.bin
+make world    # build/terrain/ + docs/data/world.bin, the pictures over the ground and tree_sprays.png
+make sprays   # docs/data/tree_sprays.png only (tools/make_sprays.py)
 ```
 
 Deploying is simply committing `docs/` — GitHub Pages serves it directly; no server-side build step.

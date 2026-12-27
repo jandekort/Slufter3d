@@ -180,22 +180,31 @@ run(0.5);
 world.slufter_set_era(3);
 check(world.slufter_vertex_count() === verticesToday && world.slufter_goto(17) === 1, "today is back as it was");
 
-// The season: the trees in the colours of the aerial photograph are the same trees in other colours
+// The crowns of the trees are sprays, and the season shows in them: in the colours of the aerial photograph the
+// sprays are the same ones, less green, and some of them bare; the trunks and limbs in the mesh stay as they are
 {
+    check(world.slufter_bytes_per_spray() === 64, "a spray is sixteen floats");
     const colours = () => {
-        const all = world.slufter_vertex_count();
-        const from = all - world.slufter_flat_vertex_count() - world.slufter_tree_vertex_count();
-        const view = new Float32Array(world.memory.buffer, world.slufter_vertices() + 28 * from, 7 * world.slufter_tree_vertex_count());
+        const count = world.slufter_spray_count();
+        const view = new Float32Array(world.memory.buffer, world.slufter_sprays(), 16 * count);
         let sum = 0.0;
-        for (let k = 0; k < view.length; k += 7 * 97) {
-            sum += view[k + 3] - view[k + 4];      // red less green
+        let bare = 0;
+        let sound = true;
+        for (let k = 0; k < view.length; k += 16) {
+            sum += view[k + 12] - view[k + 13];      // red less green
+            bare += view[k + 15];
+            sound = sound && Number.isFinite(view[k] + view[k + 1] + view[k + 2]) && Math.hypot(view[k + 3], view[k + 4], view[k + 5]) > 0.5;
         }
-        return [all, sum];
+        return [count, sum, bare, sound, world.slufter_tree_vertex_count()];
     };
     const green = colours();
+    check(green[0] > 50000 && green[2] === 0 && green[3], "the crowns of the trees are sprays in needle: " + green[0]);
     world.slufter_set_season(1);
     const spring = colours();
-    check(spring[0] === green[0] && spring[1] > green[1] + 1.0, "in the season of the photograph the trees are as many, and less green");
+    check(spring[0] === green[0] && spring[1] > green[1] + 1.0 && spring[3],
+        "in the season of the photograph the trees are as many, and less green");
+    check(spring[2] > 0 && spring[2] < spring[0] && spring[4] === green[4],
+        "and some are bare: " + spring[2] + " sprays, on the same trunks and limbs");
     world.slufter_set_season(0);
     check(colours()[1] === green[1], "and their own green comes back");
 }

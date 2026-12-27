@@ -92,6 +92,7 @@ void Scene::build(const World& world)
     const Terrain& terrain = world.getTerrain();
     const WorldData& data = world.getData();
     m_mesh.clear();
+    m_sprays.clear();
     addGround(terrain);
     if (world.hasReception())
     {
@@ -446,7 +447,7 @@ void Scene::addTrees(const World& world)
     {
         // Which way a tree leans follows from where it stands: the same on every run
         const double turn = std::fmod(std::abs(tree.m_east * 12.9898 + tree.m_north * 78.233), 6.283185307179586);
-        pine.build(m_mesh, Vec3(tree.m_east, terrain.height(tree.m_east, tree.m_north), -tree.m_north),
+        pine.build(m_mesh, m_sprays, Vec3(tree.m_east, terrain.height(tree.m_east, tree.m_north), -tree.m_north),
             tree.m_height, tree.m_crownRadius, turn, m_season && tree.m_hasSeason ? &tree.m_season : nullptr);
     }
 }
