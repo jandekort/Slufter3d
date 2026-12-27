@@ -23,6 +23,7 @@ public:
     void rise(double notches);
     void land() { m_walker.land(); }
     void setFieldOfView(double degrees) { m_scene.setFieldOfView(degrees); }   // the lens, see Scene
+    void setSeason(bool season);        // the trees as in the aerial photograph or in their own green, see Scene; builds the picture anew
     void setEra(int era);               // the park as it was in an era, see WorldData::eraCount(); builds the picture anew
     bool goTo(int houseNumber);         // false->no such house
     void place(double east, double north, double headingDegrees); // metres from the origin, on the ground

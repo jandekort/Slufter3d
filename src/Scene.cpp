@@ -13,6 +13,7 @@
 #include "World.h"
 
 #include <algorithm>
+#include <iterator>
 #include <cstdint>
 #include <deque>
 
@@ -47,6 +48,7 @@ namespace
 Scene::Scene()
     :
     m_mesh()
+    , m_season(false)
     , m_groundVertexCount(0)
     , m_seaVertexCount(0)
     , m_treeVertexCount(0)
@@ -279,6 +281,19 @@ std::vector<Scene::GroundNode> Scene::groundNodes(const TerrainLevel& level, con
 // One grid, without the part that a finer grid covers. Tiles of the sea and of the beach that reach below the
 // sea level get the sea as well, in strips from west to east; such tiles wholly under it get the sea only.
 // Low ground inland keeps its ground, however low.
+std::vector<Color> Scene::groundColors(const TerrainLevel& level) const
+{
+    const std::vector<GroundNode> nodes = groundNodes(level, stepsFromSea(level));
+    std::vector<Color> colors;
+    colors.reserve(nodes.size());
+    std::transform(nodes.begin(), nodes.end(), std::back_inserter(colors),
+        [](const GroundNode& node)
+        {
+            return node.m_color;
+        });
+    return colors;
+}
+
 void Scene::addLevel(const TerrainLevel& level, const TerrainLevel* finer, std::vector<Vec3>& sea)
 {
     const double cell = level.getCell();
@@ -432,6 +447,6 @@ void Scene::addTrees(const World& world)
         // Which way a tree leans follows from where it stands: the same on every run
         const double turn = std::fmod(std::abs(tree.m_east * 12.9898 + tree.m_north * 78.233), 6.283185307179586);
         pine.build(m_mesh, Vec3(tree.m_east, terrain.height(tree.m_east, tree.m_north), -tree.m_north),
-            tree.m_height, tree.m_crownRadius, turn, tree.m_hasSeason ? &tree.m_season : nullptr);
+            tree.m_height, tree.m_crownRadius, turn, m_season && tree.m_hasSeason ? &tree.m_season : nullptr);
     }
 }

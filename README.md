@@ -207,21 +207,25 @@ the world's mesh to three.js and light it.
   the light of its own day in it, so under it the ground takes no drawn shadows and the roads of the mesh are
   left out: the photograph shows both. The park of other years is drawn without the photograph, in the colours
   of the mesh, with its own roads and drawn shadows. The pictures come in after the first picture of the world.
-- *The grass.* Where the photograph lies, tufts of marram stand on the ground of the park around the visitor:
-  some ten thousand places in a square of 47 m a side (fewer on a phone), a little ahead of him. The graphics
-  card works out for every place where it lies, how high the ground is (the page hands it the heights of the
-  3 m grid, `slufter_node_heights`), whether grass grows there (`data/ground_grass.png`) and which colour the
-  photograph has there, so a tuft has the colour of the ground it stands on and nothing is computed when the
-  visitor walks. The tufts sway in the wind and fade out above some 10 m of altitude.
-- *Close by.* A pixel of the photograph is 25 cm, so within some 80 m of the visitor finer detail is laid over
-  it: the texture of sand where the photograph is light (bare sand, shells, paving), the texture of dry grass
-  where it is darker, each at two sizes so that it shows less that it repeats. They only make the photograph
-  lighter and darker; its colours stay. Where a texture is missing, generated grain takes its place.
+- *The grass.* On the park of today, while *Grass* (`M`) is on, tufts of marram stand on the ground around
+  the visitor: some ten thousand places in a square of 47 m a side (fewer on a phone), a little ahead of him.
+  The graphics card works out for every place where it lies, how high the ground is (the page hands it the
+  heights of the 3 m grid, `slufter_node_heights`) and whether grass grows there, so nothing is computed when
+  the visitor walks. Grass grows where `data/ground_grass.png` says the dunes are grown over. A tuft has the colour of the ground it stands on, so the grass does not end in a line: of the
+  photograph where that lies, else of the mesh (`slufter_node_colors`), and then the drawn shadows fall on it
+  as on the ground. The tufts sway in the wind and fade out above some 10 m of altitude.
+- *Close by.* Within some 80 m of the visitor fine detail is laid over the ground: the texture of sand where
+  the photograph is light (bare sand, shells, paving), the texture of dry grass where it is darker, each at
+  two sizes so that it shows less that it repeats. Without the photograph the mesh decides: sand where it has
+  the colour of sand. The textures only make the ground lighter and darker; its colours stay. Where a texture
+  is missing, generated grain takes its place.
 - *The season.* The photograph was taken early in spring. A tree whose crown is green in it keeps that green;
   one whose crown is not is drawn bare, in the colour of twigs (`ScotsPine::build`, `season`). The AHN, in which
-  the trees were found, cannot tell a pine from an oak without leaves; the photograph can.
-- *Aerial.* The button *Aerial* (`P`) takes the photograph and the grass away and brings back the ground as the
-  mesh colours it, with the roads of the mesh and drawn shadows.
+  the trees were found, cannot tell a pine from an oak without leaves; the photograph can. This holds while
+  the photograph is shown; without it the ground is drawn in the green of summer, and so are all the trees
+  (`slufter_set_season`).
+- *Aerial.* The button *Aerial* (`P`) lays the photograph over the ground of today; it is on at the start.
+  Without it the ground is as the mesh colours it, with the roads of the mesh and drawn shadows.
 - *The sun and the photograph.* `SUN` is where the sun stood when the photograph was taken (azimuth 213°, 27°
   high: an afternoon early in spring), so that the shadows in the photograph and the drawn shadows on houses
   and trees fall the same way. It was found by casting shadows from the AHN surface for a range of sun
@@ -271,7 +275,7 @@ wall. The panel is two rows. The first: *Up*, *Down* and *Land* (a tap on *Up* o
 holding it keeps climbing or descending; *Land* comes down to the ground), and a tortoise and a hare for slow
 and fast; the visit starts fast. The second: *Pre-1993* and *Today*, which show the park of 1971 to 1993 or
 that of today; a number box and *Go*, which jump to a house of the years shown; and *Settings*, which opens the
-settings: *Trees* (`T`), *Tiles* (`G`) and *Aerial* (`P`, the aerial photograph and the grass), each lit while shown; the weather (*Day*, *Fog*, *Overcast*,
+settings: *Trees* (`T`), *Grass* (`M`), *Tiles* (`G`) and *Aerial* (`P`, the aerial photograph), each lit while shown; trees, grass and the photograph are on at the start, tiles off; the weather (*Day*, *Fog*, *Overcast*,
 *Evening*; `F` steps through it); and the lens (`Z` steps through it): *Wide* is the view the visit starts with,
 68 degrees from top to bottom, and 28 to 100 mm are what such a lens on 35 mm film sees, to stand where an old
 photograph was taken and see what it shows. The eras 1957 to 1971 and 1993 to 2013 are still in the world file

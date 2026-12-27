@@ -51,7 +51,7 @@
     #panel .choice button { padding: 6px 8px; }
     #settings { display: flex; flex-direction: column; gap: 8px; }
     #settings[hidden] { display: none; }
-    #panel input { width: 3.4em; text-align: center; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+    #panel input { width: 2.9em; padding-left: 5px; padding-right: 5px; text-align: center; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
     #panel input::placeholder { color: rgba(255, 255, 255, 0.8); }
     .pad { position: absolute; bottom: 5%; display: none; gap: 2vmin; }
     .pad button { width: 15vmin; height: 15vmin; border-radius: 50%; border: 0.5vmin solid #ffffff;
@@ -65,6 +65,7 @@
                                   into the house number field */
                                #panel { font-size: 16px; }
                                #panel button, #panel input { padding: 10px 12px; }
+                               #panel input { padding-left: 5px; padding-right: 5px; }
                                #panel .choice button { padding: 10px 7px; font-size: 15px; } }
 </style>
 </head>
@@ -92,8 +93,9 @@
     <div id="settings" hidden>
         <div class="row">
             <span class="group"><button id="trees" title="show the trees (T)">Trees</button></span>
+            <span class="group"><button id="grass" title="show the grass of the dunes close by (M)">Grass</button></span>
             <span class="group"><button id="tiles" title="show the tiles on the ground (G)">Tiles</button></span>
-            <span class="group"><button id="aerial" title="show the aerial photograph on the ground, and the grass (P)">Aerial</button></span>
+            <span class="group"><button id="aerial" title="show the aerial photograph on the ground (P)">Aerial</button></span>
         </div>
         <div class="row choice" data-choice="weather">
             <button data-value="day">Day</button><button data-value="fog">Fog</button><button
@@ -107,7 +109,7 @@
     </div>
 </div>
 <div id="foot">
-<div id="help" class="hud">W / S / A / D or arrows: walk, turn &nbsp; Q / E: step sideways &nbsp; drag: look around &nbsp; wheel or Space / C: up, down &nbsp; L: land &nbsp; T / G / P: trees, tiles, aerial photo on, off &nbsp; Z: lens &nbsp; F: weather &nbsp; 1 / 2: slow, fast &nbsp; R: back to the tower</div>
+<div id="help" class="hud">W / S / A / D or arrows: walk, turn &nbsp; Q / E: step sideways &nbsp; drag: look around &nbsp; wheel or Space / C: up, down &nbsp; L: land &nbsp; T / M / G / P: trees, grass, tiles, aerial photo on, off &nbsp; Z: lens &nbsp; F: weather &nbsp; 1 / 2: slow, fast &nbsp; R: back to the tower</div>
 <div id="credit" class="hud">Heights: AHN, Rijkswaterstaat (CC0) &middot; Roads: BGT, Kadaster (CC BY 4.0) &middot; Old park: Topotijdreis, Kadaster &middot; Drawn with three.js (MIT)</div>
 </div>
 <div id="padLeft" class="pad">

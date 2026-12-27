@@ -84,6 +84,15 @@ check(world.slufter_fog_range() > 1000.0, "the land fades over kilometres");
     check(columns === Math.round((grid[2] - grid[0]) / grid[4]) + 1 && rows === Math.round((grid[3] - grid[1]) / grid[4]) + 1,
         "the finest grid has " + columns + " x " + rows + " nodes");
     check(nodes.every((h) => Number.isFinite(h) && h > -5.0 && h < 60.0), "its heights are those of dunes");
+    // And their colours, for the grass: the colours of the first vertices of the mesh, which are of this grid
+    const colors = new Float32Array(world.memory.buffer, world.slufter_node_colors(), 3 * columns * rows).slice();
+    check(colors.every((c) => Number.isFinite(c) && c >= 0.0 && c < 1.6), "its colours are colours");
+    const first = new Float32Array(world.memory.buffer, world.slufter_vertices(), 7);
+    const column = Math.round((first[0] - grid[0]) / grid[4]);
+    const row = Math.round((-first[2] - grid[1]) / grid[4]);
+    const at = 3 * (row * columns + column);
+    check(Math.abs(colors[at] - first[3]) < 1e-6 && Math.abs(colors[at + 1] - first[4]) < 1e-6 && Math.abs(colors[at + 2] - first[5]) < 1e-6,
+        "the colour of a node is the colour of the ground in the mesh there");
 }
 const tiles = new Float32Array(world.memory.buffer, world.slufter_tiles(), 6);
 check(tiles[0] < 0.0 && tiles[2] > 0.0 && tiles[1] < tiles[3] && tiles[4] === 3.0 && tiles[5] > 0.0 && tiles[5] < 0.1,
@@ -170,6 +179,26 @@ check(world.slufter_vertex_count() > verticesOld, "1971 to 1993 adds the chalets
 run(0.5);
 world.slufter_set_era(3);
 check(world.slufter_vertex_count() === verticesToday && world.slufter_goto(17) === 1, "today is back as it was");
+
+// The season: the trees in the colours of the aerial photograph are the same trees in other colours
+{
+    const colours = () => {
+        const all = world.slufter_vertex_count();
+        const from = all - world.slufter_flat_vertex_count() - world.slufter_tree_vertex_count();
+        const view = new Float32Array(world.memory.buffer, world.slufter_vertices() + 28 * from, 7 * world.slufter_tree_vertex_count());
+        let sum = 0.0;
+        for (let k = 0; k < view.length; k += 7 * 97) {
+            sum += view[k + 3] - view[k + 4];      // red less green
+        }
+        return [all, sum];
+    };
+    const green = colours();
+    world.slufter_set_season(1);
+    const spring = colours();
+    check(spring[0] === green[0] && spring[1] > green[1] + 1.0, "in the season of the photograph the trees are as many, and less green");
+    world.slufter_set_season(0);
+    check(colours()[1] === green[1], "and their own green comes back");
+}
 
 // The lens: a longer one is another projection, and the wide one comes back
 const matrixOf = () => Array.from(new Float32Array(world.memory.buffer, world.slufter_view_projection(1.5), 16));

@@ -24,6 +24,7 @@ namespace
         float m_clip[2] = { 0.0f, 0.0f };
         float m_tiles[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
         std::vector<float> m_nodes;         // the heights of the nodes of the finest grid
+        std::vector<float> m_nodeColors;    // and their colours: r, g, b for each
         std::string m_hud;
     };
 
@@ -115,6 +116,13 @@ SLUFTER_EXPORT(slufter_place) void slufter_place(float east, float north, float 
 SLUFTER_EXPORT(slufter_set_era) void slufter_set_era(int era)
 {
     game().setEra(era);
+}
+
+// The trees as the aerial photograph shows them, in the time of year it was taken (1), or in their own green
+// (0, as the world starts). The mesh changes: the page reads the vertices and their counts again
+SLUFTER_EXPORT(slufter_set_season) void slufter_set_season(int season)
+{
+    game().setSeason(season != 0);
 }
 
 SLUFTER_EXPORT(slufter_era) int slufter_era()
@@ -259,6 +267,22 @@ SLUFTER_EXPORT(slufter_node_heights) const float* slufter_node_heights()
         }
     }
     return a.m_nodes.data();
+}
+
+// The colour of the ground at those nodes, as the mesh has it: r, g, b for each, without light
+SLUFTER_EXPORT(slufter_node_colors) const float* slufter_node_colors()
+{
+    App& a = app();
+    const std::vector<Color> colors = game().getScene().groundColors(game().getWorld().getTerrain().getLevel(0));
+    a.m_nodeColors.clear();
+    a.m_nodeColors.reserve(3 * colors.size());
+    for (const Color& color : colors)
+    {
+        a.m_nodeColors.push_back(color.r);
+        a.m_nodeColors.push_back(color.g);
+        a.m_nodeColors.push_back(color.b);
+    }
+    return a.m_nodeColors.data();
 }
 
 SLUFTER_EXPORT(slufter_node_columns) int slufter_node_columns()

@@ -35,11 +35,13 @@ import { Sky } from "three/addons/objects/Sky.js";
     // says the dunes are grown over. side: the tufts fill a square of this many places a side, spacing metres
     // apart, a little ahead of the visitor; blades: to a tuft; height: of a tuft, from and to [m]; width: of a
     // blade at its foot [m], more further away so that it stays about a pixel wide
+    // A tuft has the colour of the ground it stands on: of the photograph, or, when that is not shown, of the
+    // mesh, and then the drawn shadows fall on it as on the ground.
     const GRASS = PHONE ? { side: 60, spacing: 0.6, blades: 8, height: [0.35, 0.85], width: 0.028 }
         : { side: 104, spacing: 0.45, blades: 11, height: [0.35, 0.85], width: 0.022 };
-    // Photographs of sand and of dry grass from close by lie over the aerial photograph near the visitor: sand
-    // where the aerial photograph is light (bare sand, shells, paving), grass where it is darker. They only
-    // make its colours lighter and darker. strength: how much of that is taken over; again: each is laid a
+    // Photographs of sand and of dry grass from close by lie over the ground near the visitor: sand where the
+    // aerial photograph is light (bare sand, shells, paving), grass where it is darker; without the aerial
+    // photograph, sand where the mesh is the colour of sand. They only make the colours lighter and darker. strength: how much of that is taken over; again: each is laid a
     // second time, turned and this many times larger, so that it shows less that it repeats; sand: the ground
     // is all grass where the aerial photograph is darker than the first of these, all sand where it is lighter
     // than the second (as light, 0 to 1)
@@ -169,6 +171,8 @@ import { Sky } from "three/addons/objects/Sky.js";
             toggleTiles();
         } else if (event.code === "KeyP") {
             toggleAerial();
+        } else if (event.code === "KeyM") {
+            toggleGrass();
         } else if (event.code === "KeyF") {
             nextWeather();
         } else if (event.code === "KeyZ") {
@@ -228,13 +232,20 @@ import { Sky } from "three/addons/objects/Sky.js";
         tilesButton.setAttribute("aria-pressed", String(showTiles));
     }
     const aerialButton = document.getElementById("aerial");
-    let showAerial = true;   // true->the aerial photograph lies on the ground of today, with the grass
+    let showAerial = true;   // true->the aerial photograph lies on the ground of today
     function toggleAerial() {
         showAerial = !showAerial;
         aerialButton.classList.toggle("on", showAerial);
         aerialButton.setAttribute("aria-pressed", String(showAerial));
     }
-    [[treesButton, toggleTrees, showTrees], [tilesButton, toggleTiles, showTiles],
+    const grassButton = document.getElementById("grass");
+    let showGrass = true;    // true->tufts of grass stand on the dunes of today, around the visitor
+    function toggleGrass() {
+        showGrass = !showGrass;
+        grassButton.classList.toggle("on", showGrass);
+        grassButton.setAttribute("aria-pressed", String(showGrass));
+    }
+    [[treesButton, toggleTrees, showTrees], [grassButton, toggleGrass, showGrass], [tilesButton, toggleTiles, showTiles],
         [aerialButton, toggleAerial, showAerial]].forEach(function (entry) {
         entry[0].classList.toggle("on", entry[2]);
         entry[0].setAttribute("aria-pressed", String(entry[2]));
@@ -484,6 +495,8 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "}" : ""))
                 .replace("#include <color_fragment>", "#include <color_fragment>\n" + (tiles ?
                     // The photographs, the coarsest first, so that the finest lies on top
+                    "vec3 drawn = diffuseColor.rgb;" +      // the colour of the mesh, before any photograph
+                    "float photographed = 0.0;" +           // 1 where the photograph of the park lies
                     "if (uPhotoOn.z > 0.0) { vec2 at = coverAt(uCoverArea[2]);" +
                     "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * texture2D(uPhoto2, at).rgb, uPhotoOn.z * covered(at)); }" +
                     "if (uPhotoOn.y > 0.0) { vec2 at = coverAt(uCoverArea[1]);" +
@@ -491,15 +504,19 @@ import { Sky } from "three/addons/objects/Sky.js";
                     "float light = 0.0;" +      // of the photograph of the park here, 0 where it does not lie
                     "if (uPhotoOn.x > 0.0) { vec2 at = coverAt(uCoverArea[0]);" +
                     "    vec3 photo = texture2D(uPhoto0, at).rgb;" +
+                    "    photographed = uPhotoOn.x * covered(at);" +
                     "    light = dot(photo, vec3(0.2126, 0.7152, 0.0722)) * covered(at);" +
-                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * photo, uPhotoOn.x * covered(at)); }" +
+                    "    diffuseColor.rgb = mix(diffuseColor.rgb, uPhotoGain * photo, photographed); }" +
                     // Close by: a photograph of sand or of grass, whichever the ground is there, and where there
                     // is none of its kind, grain at two sizes, the second turned so that the two never line up
                     "{" +
                     "    vec2 turned = vec2(0.80 * vPlace.x - 0.60 * vPlace.y, 0.60 * vPlace.x + 0.80 * vPlace.y);" +
                     "    float grain = 0.6 * texture2D(uDetail, vPlace / uDetailSizes.x).r + 0.4 * texture2D(uDetail, turned / uDetailSizes.y).r - 0.5;" +
                     "    vec3 plain = vec3(1.0 + 2.0 * uDetailOn * grain);" +
-                    "    float grown = 1.0 - smoothstep(uSandFrom.x, uSandFrom.y, light);" +
+                    // Sand or grass: by how light the photograph is, and where it does not lie by the colour of
+                    // the mesh, whose sand is light and less yellow than its marram
+                    "    float sandy = smoothstep(0.34, 0.44, drawn.b / max(drawn.r, 0.001)) * smoothstep(0.30, 0.45, dot(drawn, vec3(0.2126, 0.7152, 0.0722)));" +
+                    "    float grown = mix(1.0 - sandy, 1.0 - smoothstep(uSandFrom.x, uSandFrom.y, light), photographed);" +
                     "    vec3 sand = mix(plain, closeBy(uSand, uTextureSize.x, turned), uTextureOn.x);" +
                     "    vec3 grassy = mix(plain, closeBy(uGrassy, uTextureSize.y, turned), uTextureOn.y);" +
                     "    diffuseColor.rgb *= mix(vec3(1.0), mix(sand, grassy, grown), 1.0 - smoothstep(uDetailFade.x, uDetailFade.y, vAway));" +
@@ -540,7 +557,10 @@ import { Sky } from "three/addons/objects/Sky.js";
     // visitor; the graphics card works out where each place lies, how high the ground is there, whether grass
     // grows there and which colour the photograph has there, so the page does no work when the visitor moves.
     // A place belongs to the ground, not to the visitor: a tuft stays where it is when he walks on.
-    const grass = { mesh: null, reach: 0.5 * GRASS.side * GRASS.spacing, forward: new THREE.Vector2() };
+    // sunLight, skyLight: what a tuft gets from the sun, where no shadow falls, and from the sky; 0 and 1 under
+    // the photograph, which has its own light
+    const grass = { mesh: null, reach: 0.5 * GRASS.side * GRASS.spacing, forward: new THREE.Vector2(),
+        sunLight: { value: new THREE.Vector3(0.0, 0.0, 0.0) }, skyLight: { value: new THREE.Vector3(1.0, 1.0, 1.0) } };
     function makeGrass(world, tiles) {
         // One tuft: blades in a ring, each a strip that narrows to a point. position: x across the blade from
         // -0.5 to 0.5, y along it from 0 at the foot to 1 at the tip. blade: the way it points [rad], how far
@@ -574,6 +594,20 @@ import { Sky } from "three/addons/objects/Sky.js";
         const heights = new THREE.DataTexture(new Float32Array(world.memory.buffer, world.slufter_node_heights(),
             columns * rows).slice(), columns, rows, THREE.RedFormat, THREE.FloatType);
         heights.needsUpdate = true;
+        // The colours of the ground of the mesh at those nodes, as a picture: the grass takes its colour from it
+        const colors = new Float32Array(world.memory.buffer, world.slufter_node_colors(), 3 * columns * rows);
+        const pixels = new Uint8Array(4 * columns * rows);
+        for (let k = 0; k < columns * rows; ++k) {
+            for (let c = 0; c < 3; ++c) {
+                pixels[4 * k + c] = Math.round(255.0 * Math.min(1.0, Math.max(0.0, colors[3 * k + c])));
+            }
+            pixels[4 * k + 3] = 255;
+        }
+        const drawn = new THREE.DataTexture(pixels, columns, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
+        drawn.colorSpace = THREE.SRGBColorSpace;
+        drawn.magFilter = THREE.LinearFilter;
+        drawn.minFilter = THREE.LinearFilter;
+        drawn.needsUpdate = true;
         const material = new THREE.ShaderMaterial({
             uniforms: Object.assign({
                 uHeights: { value: heights }, uGrid: { value: new THREE.Vector3(tiles[0], tiles[1], tiles[4]) },
@@ -583,12 +617,17 @@ import { Sky } from "three/addons/objects/Sky.js";
                 uWidth: { value: GRASS.width }, uTime: { value: 0.0 }, uEye: { value: new THREE.Vector3() },
                 uLow: { value: 1.0 },      // 1 on the ground, less higher up: from the air the grass is too small to see
                 uGrass: { value: null }, uPhoto: cover.uPhoto0, uArea: { value: cover.uCoverArea.value[0] },
+                uDrawn: { value: drawn },          // the colours of the ground of the mesh
+                uPhotographed: { value: 0.0 },     // 1->the tufts take the colour of the photograph, 0->that of the mesh
+                uSunLight: grass.sunLight, uSkyLight: grass.skyLight,
                 uLight: { value: 1.0 / EXPOSURE }
-            }, grade, THREE.UniformsUtils.clone(THREE.UniformsLib.fog)),
+            }, grade, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), THREE.UniformsUtils.clone(THREE.UniformsLib.lights)),
             vertexShader:
+                "#include <common>\n" +
+                "#include <shadowmap_pars_vertex>\n" +
                 "uniform sampler2D uHeights; uniform vec3 uGrid; uniform vec2 uNodes; uniform vec2 uCentre;" +
                 "uniform float uSpacing; uniform float uSide; uniform float uReach; uniform vec2 uTall; uniform float uWidth;" +
-                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
+                "uniform float uTime; uniform vec3 uEye; uniform float uLow; uniform sampler2D uDrawn; uniform float uPhotographed; uniform sampler2D uGrass; uniform sampler2D uPhoto; uniform vec4 uArea;" +
                 "attribute vec4 blade;" +
                 "varying vec3 vColor; varying float vFogDepth;" +
                 // A number from 0 to 1 for a place, the same every time
@@ -625,27 +664,41 @@ import { Sky } from "three/addons/objects/Sky.js";
                 "    vec2 flat_ = out_ * (blade.w + blade.y * t * t * tall) + vec2(0.8, 0.6) * sway * t * t * tall * 2.0" +
                 "        + vec2(-out_.y, out_.x) * position.x * uWidth * (1.0 + 0.05 * away) * (1.0 - 0.8 * t);" +
                 "    float up = tall * t * (1.0 - 0.3 * blade.y * t) - 0.03;" +
-                "    vec4 mvPosition = viewMatrix * vec4(place.x + flat_.x, ground + up, -(place.y + flat_.y), 1.0);" +
-                // The colour of the photograph where the tuft stands: darker at its foot, lighter and more like straw at its tip
-                "    vec3 photo = textureLod(uPhoto, at, 1.0).rgb;" +
+                "    vec4 worldPosition = vec4(place.x + flat_.x, ground + up, -(place.y + flat_.y), 1.0);" +
+                "    vec4 mvPosition = viewMatrix * worldPosition;" +
+                // The colour of the ground where the tuft stands, of the photograph or of the mesh: darker at
+                // its foot, lighter and more like straw at its tip
+                "    vec3 own = textureLod(uDrawn, ((place - uGrid.xy) / uGrid.z + 0.5) / uNodes, 0.0).rgb;" +
+                "    vec3 photo = mix(own, textureLod(uPhoto, at, 1.0).rgb, uPhotographed);" +
                 "    vec3 straw = vec3(0.62, 0.55, 0.30) * dot(photo, vec3(0.3333)) * 1.9;" +
                 "    vColor = mix(photo, straw, 0.3) * mix(0.5, 1.15, t) * (0.85 + 0.3 * chance(cell + blade.x));" +
                 "    vFogDepth = -mvPosition.z;" +
                 "    gl_Position = projectionMatrix * mvPosition;" +
+                // Where the drawn shadows fall: a tuft takes them as level ground does
+                "    vec3 transformedNormal = normalMatrix * vec3(0.0, 1.0, 0.0);\n" +
+                "    #include <shadowmap_vertex>\n" +
                 "}",
             fragmentShader:
-                "uniform float uLight; uniform float uGrey; uniform vec3 uTint; uniform vec3 fogColor; uniform float fogDensity;" +
+                "#include <common>\n" +
+                "#include <packing>\n" +
+                "#include <bsdfs>\n" +
+                "#include <lights_pars_begin>\n" +
+                "#include <shadowmap_pars_fragment>\n" +
+                "#include <shadowmask_pars_fragment>\n" +
+                "uniform float uLight; uniform vec3 uSunLight; uniform vec3 uSkyLight;" +
+                "uniform float uGrey; uniform vec3 uTint; uniform vec3 fogColor; uniform float fogDensity;" +
                 "varying vec3 vColor; varying float vFogDepth;" +
                 "void main() {" +
-                "    gl_FragColor = vec4(vColor * uLight, 1.0);\n" +
+                "    gl_FragColor = vec4(vColor * (uSkyLight + uSunLight * getShadowMask()) * uLight, 1.0);\n" +
                 "    #include <tonemapping_fragment>\n" +
                 "    #include <colorspace_fragment>\n" +
                 "    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114))), uGrey) * uTint;" +
                 "    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * vFogDepth));" +
                 "}",
-            side: THREE.DoubleSide, fog: true
+            side: THREE.DoubleSide, fog: true, lights: true
         });
         grass.mesh = new THREE.Mesh(geometry, material);
+        grass.mesh.receiveShadow = true;
         grass.mesh.frustumCulled = false;
         grass.mesh.matrixAutoUpdate = false;
         grass.mesh.visible = false;
@@ -760,9 +813,8 @@ import { Sky } from "three/addons/objects/Sky.js";
         const shown = photos.today && showAerial;
         cover.uPhotoOn.value.set(shown && photos.arrived[0] ? 1.0 : 0.0, shown && photos.arrived[1] ? 1.0 : 0.0,
             shown && photos.arrived[2] ? 1.0 : 0.0);
-        // The textures belong to the photograph: they lie where it lies, each on its own kind of ground
-        const close = shown && photos.arrived[0];
-        cover.uTextureOn.value.set(close && photos.sand ? TEXTURE.strength : 0.0, close && photos.grassy ? TEXTURE.strength : 0.0);
+        // The textures lie on the ground with or without the photograph, each on its own kind of ground
+        cover.uTextureOn.value.set(photos.sand ? TEXTURE.strength : 0.0, photos.grassy ? TEXTURE.strength : 0.0);
     }
     function coverGround(ground) {
         const picture = function (file, isColour, arrived) {
@@ -846,6 +898,7 @@ import { Sky } from "three/addons/objects/Sky.js";
         // chosen: the land, the sea, what stands on the land, the trees, the water and the roads
         let parts = null;
         let shadowsStale = true;    // true->the shadows are drawn again in the next picture
+        let seasonShown = false;    // true->the trees are in the colours of the aerial photograph
         function upload() {
             if (parts !== null) {
                 Object.keys(parts).forEach(function (name) {
@@ -974,7 +1027,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             if (gotoRequested > 0) {
                 if (!world.slufter_goto(gotoRequested)) {
                     numberInput.value = "";
-                    numberInput.placeholder = "none";
+                    numberInput.placeholder = "?";
                 }
                 gotoRequested = 0;
             }
@@ -1032,13 +1085,20 @@ import { Sky } from "three/addons/objects/Sky.js";
             // Under the photograph: no roads of the mesh and no drawn shadows on the ground
             showPhotos();
             const photographed = cover.uPhotoOn.value.x > 0.0;
-            // The grass stands where the photograph lies, around a spot a little ahead of the visitor, and
-            // only when he is near enough to the ground to see it
+            // The trees are of the time of year of the ground: as in the photograph where it lies, else in
+            // their own green. Another season is another mesh, as another era is
+            if (photographed !== seasonShown) {
+                seasonShown = photographed;
+                world.slufter_set_season(photographed ? 1 : 0);
+                upload();
+            }
+            // The grass stands on the park of today, around a spot a little ahead of the visitor, and only
+            // when he is near enough to the ground to see it
             if (grass.picture && grass.mesh.material.uniforms.uGrass.value === null) {
                 grass.mesh.material.uniforms.uGrass.value = grass.picture;
             }
             const low = 1.0 - Math.min(1.0, Math.max(0.0, (Number(f[10]) - 0.4 * grass.reach) / (0.4 * grass.reach)));
-            grass.mesh.visible = photographed && grass.mesh.material.uniforms.uGrass.value !== null && low > 0.0;
+            grass.mesh.visible = showGrass && photos.today && grass.mesh.material.uniforms.uGrass.value !== null && low > 0.0;
             if (grass.mesh.visible) {
                 const uniforms = grass.mesh.material.uniforms;
                 grass.forward.set(gaze[0], -gaze[2]).normalize();
@@ -1046,6 +1106,18 @@ import { Sky } from "three/addons/objects/Sky.js";
                 uniforms.uEye.value.set(eye[0], eye[1], eye[2]);
                 uniforms.uTime.value = now / 1000.0;
                 uniforms.uLow.value = low;
+                uniforms.uPhotographed.value = photographed ? 1.0 : 0.0;
+                // Under the photograph a tuft is as light as the photograph; else the sun and the sky of
+                // the weather fall on it as on level ground
+                if (photographed) {
+                    grass.sunLight.value.set(0.0, 0.0, 0.0);
+                    grass.skyLight.value.set(1.0, 1.0, 1.0);
+                } else {
+                    const w = WEATHERS[weather];
+                    const high = w.sun ? SUN.light * Math.sin(SUN.elevation * Math.PI / 180.0) : 0.0;
+                    grass.sunLight.value.set(high * SUN.color[0], high * SUN.color[1], high * SUN.color[2]);
+                    grass.skyLight.value.set(w.skyLight * w.sky[0], w.skyLight * w.sky[1], w.skyLight * w.sky[2]);
+                }
             }
             if (parts.roads.visible === photographed) {
                 parts.roads.visible = !photographed;

@@ -38,6 +38,15 @@ void Game::reset()
     m_walker.look(0.0, m_startPitch);
 }
 
+void Game::setSeason(bool season)
+{
+    if (season != m_scene.getSeason())
+    {
+        m_scene.setSeason(season);
+        m_scene.build(m_world);
+    }
+}
+
 void Game::setEra(int era)
 {
     if (era == m_world.getEra() || era < 0 || era >= WorldData::eraCount())

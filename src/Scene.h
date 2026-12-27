@@ -29,6 +29,9 @@ public:
     void build(const World& world);
 
     // Mutator
+    // true->the trees are drawn as the aerial photograph shows them, in the time of year it was taken;
+    // false->in their own green. Shows at the next build
+    void setSeason(bool season) { m_season = season; }
     void setFieldOfView(double degrees);    // the lens: 68 is the wide view of a visitor, 27 that of a 50 mm lens
 
     // Accessor
@@ -38,6 +41,10 @@ public:
     size_t treeVertexCount() const { return m_treeVertexCount; }   // just before the flat ones
     size_t flatVertexCount() const { return m_flatVertexCount; }   // the last ones of the buffer: water, then roads
     size_t waterVertexCount() const { return m_waterVertexCount; } // the first of the flat ones
+    bool getSeason() const { return m_season; }
+    // The colour of the ground at every node of a grid, as the mesh has it, rows from south to north: the page
+    // gives the grass the colour of the ground it stands on
+    std::vector<Color> groundColors(const TerrainLevel& level) const;
     Mat4 viewProjection(const Walker& walker, double aspect) const;
     double nearPlane(const Walker& walker) const;   // nearest distance drawn [m]
     double getFar() const { return m_far; }         // furthest distance drawn [m]
@@ -79,6 +86,7 @@ private:
     };
 
     Mesh m_mesh;
+    bool m_season;          // true->the trees take their colours from the aerial photograph
     size_t m_groundVertexCount;
     size_t m_seaVertexCount;
     size_t m_treeVertexCount;
