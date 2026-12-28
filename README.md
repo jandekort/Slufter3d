@@ -235,7 +235,8 @@ the world's mesh to three.js and light it.
   the colour of sand. The textures only make the ground lighter and darker; its colours stay. Where a texture
   is missing, generated grain takes its place.
 - *Materials.* A colour of a model also says what the face is made of (`core/Material.h`): brick, roof tile,
-  thatch, boards, slate, bark, glass, the pale brick of the comfort bungalows, painted brick, or plain. The mesh keeps that as a short list of runs
+  thatch, boards, slate, bark, glass, the pale brick of the comfort bungalows, painted brick, the mixed brick of the luxe houses, level planks, or
+  plain. The mesh keeps that as a short list of runs
   (`slufter_material_runs`), not in its vertices. The page lays the pattern of the material over the colour
   of the face (`materials.jpg`), level along a wall and up the slope of a roof, worked out from where the
   face lies, so the models hold no texture coordinates. A pattern has relief: the light catches the edge of a brick or a tile. Mortar has a colour of its own

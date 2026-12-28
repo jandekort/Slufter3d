@@ -17,5 +17,7 @@ enum class Material
     Bark,       // of a pine
     Glass,      // mirrors the sky
     PaleBrick,  // the light brick of the comfort bungalows: lighter and more even than its colour says, pale mortar
-    PaintedBrick // brick under a coat of paint, joints and all: only its relief shows
+    PaintedBrick, // brick under a coat of paint, joints and all: only its relief shows
+    MixedBrick, // hand-formed brick of many tones, lighter and darker ones mixed, in grey mortar
+    Planks      // timber boards laid level, each lapping over the one below
 };

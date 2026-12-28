@@ -31,7 +31,7 @@ namespace
         Color(0.84f, 0.83f, 0.78f),   // pale plinth
         Color(0.17f, 0.18f, 0.20f, Material::RoofTile),   // black tiles
         Color(0.17f, 0.18f, 0.20f, Material::RoofTile),
-        Color(0.47f, 0.25f, 0.20f, Material::Brick),   // red-brown brick gables
+        Color(0.47f, 0.25f, 0.20f, Material::MixedBrick),   // red-brown brick gables, of many tones
         Color(0.94f, 0.93f, 0.88f),   // white verge boards and frames
         Color(0.32f, 0.38f, 0.42f, Material::Glass),
         Color(0.22f, 0.25f, 0.27f),   // dark grey doors

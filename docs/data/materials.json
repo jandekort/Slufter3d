@@ -87,6 +87,30 @@
     1.0
    ],
    "relief": 0.45
+  },
+  {
+   "name": "mixed brick",
+   "material": 10,
+   "size_m": [
+    1.76,
+    2.0
+   ],
+   "relief": 0.8,
+   "joint": [
+    0.66,
+    0.64,
+    0.6
+   ],
+   "joint_strength": 0.8
+  },
+  {
+   "name": "planks",
+   "material": 11,
+   "size_m": [
+    3.6,
+    1.08
+   ],
+   "relief": 1.2
   }
  ]
 }

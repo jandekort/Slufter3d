@@ -17,7 +17,7 @@ namespace
 {
     const Shape shape8L = { 2.70, 0.60, degrees(50.0), 0.45, 0.35, 0.16, 0.36, 0.42 };
     const Paint paint8L = {
-        Color(0.60f, 0.29f, 0.21f, Material::Brick),   // red brick
+        Color(0.60f, 0.29f, 0.21f, Material::MixedBrick),   // red brick of many tones
         Color(0.90f, 0.88f, 0.81f),   // white plinth
         Color(0.66f, 0.21f, 0.15f, Material::RoofTile),   // red tiles at the foot of the roof
         Color(0.43f, 0.37f, 0.31f, Material::Thatch),   // thatch

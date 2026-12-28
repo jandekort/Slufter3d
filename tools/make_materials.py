@@ -89,6 +89,31 @@ def paintedBrick(random):
     return tone, None, 1.0 - 0.22 * (1.0 - face) + 0.02 * noise(random, 64, 64)
 
 
+def mixedBrick(random):
+    # Hand-formed brick as on the luxe houses: no two bricks of one tone. Most lie around the colour of the
+    # wall, one in six is a dark, hard-fired one, a few are pale; each face is uneven in itself. Grey mortar
+    u, v = grid()
+    # Eight bricks and thirty-two courses, so that a dark brick does not come back every fourth
+    fu, fv, own = courses(random, u, v, 8, 32, 0.5)
+    _, _, kind = courses(random, u, v, 8, 32, 0.5)
+    face = joint(fu, 10.0 / 220.0, 0.028) * joint(fv, 10.0 / 62.5, 0.12)
+    fired = np.where(kind < -0.66, -0.26, np.where(kind > 0.80, 0.14, 0.0))     # dark ones, pale ones
+    tone = 1.0 + 0.11 * own + fired + 0.05 * noise(random, 48, 48) + 0.04 * noise(random, 256, 256)
+    return tone, 1.0 - face, tone * (0.70 + 0.30 * face)
+
+
+def planks(random):
+    # Boards laid level, six up, each lapping over the one below: its lower edge stands out and shades the top of
+    # the next. Grain along the board, a butt joint here and there
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 1, 6, 0.37)
+    grain = 0.05 * noise(random, 256, 4) + 0.03 * noise(random, 512, 8)
+    shade = 1.0 - 0.42 * np.clip((fv - 0.88) / 0.08, 0.0, 1.0)         # under the edge of the board above
+    butt = 0.75 + 0.25 * joint(fu, 0.004, 0.002)
+    tone = (1.0 + 0.06 * own + grain) * shade * butt
+    return tone, None, tone * (1.0 - 0.18 * fv)
+
+
 def roofTile(random):
     # Pantiles: four across, three rows up the roof. A tile is a wave across, and its lower edge lies on the
     # row below and shades it
@@ -168,6 +193,9 @@ LAYERS = [
     {"name": "pale brick", "material": 8, "size_m": [0.88, 1.00], "relief": 0.7, "draw": brick, "gain": 1.14,
      "joint": [0.80, 0.79, 0.75], "joint_strength": 0.75},
     {"name": "painted brick", "material": 9, "size_m": [0.88, 1.00], "relief": 0.45, "draw": paintedBrick},
+    {"name": "mixed brick", "material": 10, "size_m": [1.76, 2.00], "relief": 0.8, "draw": mixedBrick,
+     "joint": [0.66, 0.64, 0.60], "joint_strength": 0.8},
+    {"name": "planks", "material": 11, "size_m": [3.60, 1.08], "relief": 1.2, "draw": planks},
 ]
 
 

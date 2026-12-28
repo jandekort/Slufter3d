@@ -70,7 +70,7 @@ import { Sky } from "three/addons/objects/Sky.js";
     // relief: how deep the dark of a pattern lies when it is black against white [m]; glass: how smooth the
     // panes are, how strongly they mirror what is around them, and the colour on the screen, on a clear day, of
     // the land they see in it below the horizon
-    const MATERIALS = 10;
+    const MATERIALS = 12;
     const BARK = 6;
     const GLASS = 7;
     const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.5, mirror: 0.35, land: [0.33, 0.32, 0.26] } };

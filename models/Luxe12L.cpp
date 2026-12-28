@@ -41,7 +41,7 @@ namespace
         Color(0.86f, 0.86f, 0.82f),   // light plinth
         Color(0.66f, 0.22f, 0.16f, Material::RoofTile),   // red tiles
         Color(0.38f, 0.35f, 0.31f, Material::Thatch),   // thatch
-        Color(0.20f, 0.21f, 0.24f, Material::Boards),   // dark boards of the street gable and the wing
+        Color(0.20f, 0.21f, 0.24f, Material::Planks),   // dark boards of the street gable and the wing, laid level
         Color(0.94f, 0.93f, 0.88f),   // white boards, and the frames in the brick
         Color(0.36f, 0.44f, 0.50f, Material::Glass),
         Color(0.18f, 0.20f, 0.23f),   // dark door
