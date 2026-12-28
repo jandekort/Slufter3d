@@ -493,7 +493,7 @@ int main(int argc, char** argv)
           // the houses have brick, tiles and glass, the trees bark
             const std::vector<MaterialRun>& runs = mesh.getRuns();
             bool sound = !runs.empty() && runs.front().first == 0 && runs.front().material == (std::uint32_t) Material::Plain;
-            std::vector<size_t> vertices((size_t) Material::Planks + 1, 0);
+            std::vector<size_t> vertices((size_t) Material::Shells + 1, 0);
             for (size_t k = 0; k < runs.size() && sound; ++k)
             {
                 const size_t end = k + 1 < runs.size() ? runs[k + 1].first : mesh.vertexCount();
@@ -516,7 +516,8 @@ int main(int argc, char** argv)
             check(sound && barkInTrees && landPlain && vertices[(size_t) Material::Brick] > 0
                 && vertices[(size_t) Material::RoofTile] > 0 && vertices[(size_t) Material::Thatch] > 0
                 && vertices[(size_t) Material::Boards] > 0 && vertices[(size_t) Material::Slate] > 0 && vertices[(size_t) Material::PaleBrick] > 0 && vertices[(size_t) Material::PaintedBrick] > 0 && vertices[(size_t) Material::MixedBrick] > 0
-                && vertices[(size_t) Material::Planks] > 0
+                && vertices[(size_t) Material::Planks] > 0 && vertices[(size_t) Material::Asphalt] > 0
+                && vertices[(size_t) Material::Pavers] > 0 && vertices[(size_t) Material::Shells] > 0
                 && vertices[(size_t) Material::Glass] > 0 && vertices[(size_t) Material::Bark] == scene.treeVertexCount(),
                 "every triangle has a material: " + std::to_string(runs.size()) + " runs, brick "
                 + std::to_string(vertices[(size_t) Material::Brick]) + ", tiles " + std::to_string(vertices[(size_t) Material::RoofTile])

@@ -114,6 +114,32 @@ def planks(random):
     return tone, None, tone * (1.0 - 0.18 * fv)
 
 
+def asphalt(random):
+    # Asphalt: fine grain, here and there a lighter stone, slow patches of wear
+    grain = 0.08 * noise(random, 256, 256) + 0.05 * noise(random, 128, 128)
+    stones = 0.22 * np.clip((noise(random, 256, 256) - 0.72) / 0.2, 0.0, 1.0)
+    tone = 1.0 + grain + stones + 0.05 * noise(random, 6, 6)
+    return tone, None, tone
+
+
+def pavers(random):
+    # Small bricks of 21 by 10.5 cm laid in courses, every other course half a brick along, sand in the joints
+    u, v = grid()
+    fu, fv, own = courses(random, u, v, 8, 16, 0.5)
+    face = joint(fu, 0.03, 0.02) * joint(fv, 0.06, 0.04)
+    tone = (1.0 + 0.08 * own + 0.04 * noise(random, 128, 128)) * (0.72 + 0.28 * face)
+    return tone, None, tone
+
+
+def shells(random):
+    # Crushed shells: coarse grain, light bits of shell and darker sand between them
+    grain = 0.07 * noise(random, 200, 200) + 0.05 * noise(random, 90, 90)
+    bits = 0.16 * np.clip((noise(random, 256, 256) - 0.45) / 0.3, 0.0, 1.0)
+    sand = -0.12 * np.clip((noise(random, 180, 180) - 0.55) / 0.3, 0.0, 1.0)
+    tone = 1.0 + grain + bits + sand + 0.05 * noise(random, 5, 5)
+    return tone, None, tone
+
+
 def roofTile(random):
     # Pantiles: four across, three rows up the roof. A tile is a wave across, and its lower edge lies on the
     # row below and shades it
@@ -196,6 +222,9 @@ LAYERS = [
     {"name": "mixed brick", "material": 10, "size_m": [1.76, 2.00], "relief": 0.8, "draw": mixedBrick,
      "joint": [0.66, 0.64, 0.60], "joint_strength": 0.8},
     {"name": "planks", "material": 11, "size_m": [3.60, 1.08], "relief": 1.2, "draw": planks},
+    {"name": "asphalt", "material": 12, "size_m": [1.60, 1.60], "relief": 0.4, "draw": asphalt},
+    {"name": "pavers", "material": 13, "size_m": [1.68, 1.68], "relief": 0.6, "draw": pavers},
+    {"name": "shells", "material": 14, "size_m": [1.30, 1.30], "relief": 0.5, "draw": shells},
 ]
 
 

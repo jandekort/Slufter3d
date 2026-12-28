@@ -70,10 +70,13 @@ import { Sky } from "three/addons/objects/Sky.js";
     // relief: how deep the dark of a pattern lies when it is black against white [m]; glass: how smooth the
     // panes are, how strongly they mirror what is around them, and the colour on the screen, on a clear day, of
     // the land they see in it below the horizon
-    const MATERIALS = 12;
+    const MATERIALS = 15;
+    const ROAD_FROM = 12;       // from this material on: those of roads, which lie flat
     const BARK = 6;
     const GLASS = 7;
     const PATTERNS = { index: "data/materials.json", relief: 0.03, glass: { roughness: 0.06, ior: 1.5, mirror: 0.35, land: [0.33, 0.32, 0.26] } };
+    // Roads drawn over the aerial photograph (the Roads button): this solid, so that the photograph shows through a little
+    const ROADS = { over: 0.7 };
     const CELL = { ground: 480.0, objects: 120.0, trees: 120.0, flat: 240.0 };
     // Weather. fog: distance over which the land fades into the haze [m], null->as the world says;
     // haze: its colour on the screen; sky and ground: the light from above and from below on the day's scale;
@@ -192,6 +195,8 @@ import { Sky } from "three/addons/objects/Sky.js";
             toggleTiles();
         } else if (event.code === "KeyP") {
             toggleAerial();
+        } else if (event.code === "KeyO") {
+            toggleRoads();
         } else if (event.code === "KeyM") {
             toggleGrass();
         } else if (event.code === "KeyF") {
@@ -259,6 +264,13 @@ import { Sky } from "three/addons/objects/Sky.js";
         aerialButton.classList.toggle("on", showAerial);
         aerialButton.setAttribute("aria-pressed", String(showAerial));
     }
+    const roadsButton = document.getElementById("roads");
+    let showRoads = false;   // true->the roads are drawn over the aerial photograph too, not quite solid
+    function toggleRoads() {
+        showRoads = !showRoads;
+        roadsButton.classList.toggle("on", showRoads);
+        roadsButton.setAttribute("aria-pressed", String(showRoads));
+    }
     const grassButton = document.getElementById("grass");
     let showGrass = true;    // true->tufts of grass stand on the dunes of today, around the visitor
     function toggleGrass() {
@@ -267,7 +279,7 @@ import { Sky } from "three/addons/objects/Sky.js";
         grassButton.setAttribute("aria-pressed", String(showGrass));
     }
     [[treesButton, toggleTrees, showTrees], [grassButton, toggleGrass, showGrass], [tilesButton, toggleTiles, showTiles],
-        [aerialButton, toggleAerial, showAerial]].forEach(function (entry) {
+        [aerialButton, toggleAerial, showAerial], [roadsButton, toggleRoads, showRoads]].forEach(function (entry) {
         entry[0].classList.toggle("on", entry[2]);
         entry[0].setAttribute("aria-pressed", String(entry[2]));
         entry[0].addEventListener("click", function () {
@@ -511,6 +523,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                         "    vec3 level = abs(facing.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), facing));" +
                         "    vec3 rise = cross(facing, level);" +
                         "    patternAt = (made == " + BARK + " ? vec2(0.8 * vWorld.x + 0.6 * vWorld.z, vWorld.y)" +
+                        "        : made >= " + ROAD_FROM + " ? vWorld.xz" +     // a road lies flat: laid on from above
                         "        : vec2(dot(vWorld, level), dot(vWorld, rise))) / uSizeOf[made];" +
                         "    vec4 drawn = texture(uMaterials, vec3(patternAt, layer));" +
                         "    diffuseColor.rgb *= pow(drawn.r * (255.0 / 128.0), 2.2);" +
@@ -640,7 +653,7 @@ import { Sky } from "three/addons/objects/Sky.js";
             alphaTest: SPRAYS.solid[0], shadowSide: THREE.DoubleSide }), false, true),
         // Roads and water lie flat on the land: nudged towards the eye, so that they never flicker against it
         roads: finish(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2.0,
-            polygonOffsetUnits: -4.0 }), false),
+            polygonOffsetUnits: -4.0 }), false, false, true),
         water: finish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.0,
             polygonOffset: true, polygonOffsetFactor: -2.0, polygonOffsetUnits: -4.0 }), false),
         // Still water mirrors the sky; the sea has waves, which the mesh has not, so it mirrors less
@@ -1149,7 +1162,7 @@ import { Sky } from "three/addons/objects/Sky.js";
                 objects: part(world, ground + sea, objects, CELL.objects, materials.objects, true, true),
                 trees: part(world, ground + sea + objects, trees, CELL.trees, materials.trees, true, true),
                 water: part(world, count - flat, water, CELL.flat, materials.water, false),
-                roads: part(world, count - flat + water, flat - water, CELL.flat, materials.roads, false)
+                roads: part(world, count - flat + water, flat - water, CELL.flat, materials.roads, false, true)
             };
             sprayMeshes(world).forEach(function (mesh) { parts.trees.add(mesh); });
             Object.keys(parts).forEach(function (name) { scene.add(parts[name]); });
@@ -1356,9 +1369,19 @@ import { Sky } from "three/addons/objects/Sky.js";
                     grass.skyLight.value.set(w.skyLight * w.sky[0], w.skyLight * w.sky[1], w.skyLight * w.sky[2]);
                 }
             }
-            if (parts.roads.visible === photographed) {
-                parts.roads.visible = !photographed;
+            if (parts.ground.children.length > 0 && parts.ground.children[0].receiveShadow === photographed) {
                 parts.ground.children.forEach(function (mesh) { mesh.receiveShadow = !photographed; });
+            }
+            // Under the photograph the roads are in the photograph; with Roads on they are drawn over it all the
+            // same, not quite solid, and like the ground there without the shadows that the photograph has already
+            if (parts.roads.visible !== (!photographed || showRoads) || materials.roads.transparent !== photographed
+                || (parts.roads.children.length > 0 && parts.roads.children[0].receiveShadow === photographed)) {
+                parts.roads.visible = !photographed || showRoads;
+                parts.roads.children.forEach(function (mesh) { mesh.receiveShadow = !photographed; });
+                materials.roads.transparent = photographed;
+                materials.roads.opacity = photographed ? ROADS.over : 1.0;
+                materials.roads.depthWrite = !photographed;
+                materials.roads.needsUpdate = true;
             }
             if (parts.trees.visible !== showTrees) {
                 parts.trees.visible = showTrees;

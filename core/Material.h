@@ -19,5 +19,8 @@ enum class Material
     PaleBrick,  // the light brick of the comfort bungalows: lighter and more even than its colour says, pale mortar
     PaintedBrick, // brick under a coat of paint, joints and all: only its relief shows
     MixedBrick, // hand-formed brick of many tones, lighter and darker ones mixed, in grey mortar
-    Planks      // timber boards laid level, each lapping over the one below
+    Planks,     // timber boards laid level, each lapping over the one below
+    Asphalt,    // of a road: fine dark grain
+    Pavers,     // of a road: small bricks laid in courses
+    Shells      // of a path: crushed shells, pale, with coarse grain
 };
