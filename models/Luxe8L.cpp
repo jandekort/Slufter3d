@@ -21,7 +21,7 @@ namespace
         Color(0.90f, 0.88f, 0.81f),   // white plinth
         Color(0.66f, 0.21f, 0.15f, Material::RoofTile),   // red tiles at the foot of the roof
         Color(0.43f, 0.37f, 0.31f, Material::Thatch),   // thatch
-        Color(0.23f, 0.24f, 0.25f, Material::Boards),   // dark timber cladding
+        Color(0.23f, 0.24f, 0.25f, Material::Planks),   // dark timber cladding
         Color(0.94f, 0.93f, 0.88f),   // white boards and frames
         Color(0.36f, 0.44f, 0.50f, Material::Glass),
         Color(0.30f, 0.36f, 0.40f),

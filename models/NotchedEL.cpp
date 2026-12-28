@@ -61,11 +61,11 @@ namespace
 
     const Shape shape4EL = { elWallHeight, elPlinth, degrees(elPitch), elOverhang, elOverhang, elFascia, 1.0, 1.0 };
     const Paint paint4EL = {
-        Color(0.46f, 0.23f, 0.19f, Material::Brick),   // red-brown brick
+        Color(0.46f, 0.23f, 0.19f, Material::MixedBrick),   // red-brown brick
         Color(0.88f, 0.87f, 0.83f),   // white plinth
         Color(0.17f, 0.17f, 0.19f, Material::RoofTile),   // black tiles
         Color(0.17f, 0.17f, 0.19f, Material::RoofTile),
-        Color(0.14f, 0.15f, 0.17f, Material::Boards),   // black boarding in the cut-outs
+        Color(0.14f, 0.15f, 0.17f, Material::Planks),   // black boarding in the cut-outs
         Color(0.96f, 0.95f, 0.91f),   // white boards, brackets and frames
         Color(0.30f, 0.36f, 0.40f, Material::Glass),
         Color(0.13f, 0.14f, 0.16f),   // black doors

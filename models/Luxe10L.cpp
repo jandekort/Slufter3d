@@ -27,7 +27,7 @@ namespace
 {
     const Shape shape10L = { 3.00, 0.50, degrees(49.0), 0.35, 0.30, 0.15, 0.0, 1.0 };
     const Paint paint10L = {
-        Color(0.11f, 0.11f, 0.12f, Material::Boards),   // black boarding on the long walls
+        Color(0.11f, 0.11f, 0.12f, Material::Planks),   // black boarding on the long walls
         Color(0.84f, 0.83f, 0.78f),   // pale plinth
         Color(0.17f, 0.18f, 0.20f, Material::RoofTile),   // black tiles
         Color(0.17f, 0.18f, 0.20f, Material::RoofTile),

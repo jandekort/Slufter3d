@@ -37,7 +37,7 @@ namespace
     // The wall height is that of the wing, where the roof meets its walls; the ridge follows from it
     const Shape shape12L = { 1.62, 0.45, degrees(45.0), 0.42, 0.35, 0.18, 0.0, 1.0 };
     const Paint paint12L = {
-        Color(0.50f, 0.27f, 0.22f, Material::Brick),   // red-brown brick of the tall part
+        Color(0.50f, 0.27f, 0.22f, Material::MixedBrick),   // red-brown brick of the tall part
         Color(0.86f, 0.86f, 0.82f),   // light plinth
         Color(0.66f, 0.22f, 0.16f, Material::RoofTile),   // red tiles
         Color(0.38f, 0.35f, 0.31f, Material::Thatch),   // thatch
